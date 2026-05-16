@@ -1,0 +1,32 @@
+{
+  "sources": [
+    {
+      "path": "/Volumes/EOS_DIGITAL",
+      "name": "EOS_DIGITAL",
+      "is_card": true,
+      "is_volume": true,
+      "camera": "Canon",
+      "filesystem": "exfat",
+      "total_bytes": 127999672320,
+      "free_bytes": 79788437504,
+      "read_only": false,
+      "last_ingest": {
+        "job_id": "20260513-141502-x7k2",
+        "finished_at": "2026-05-13T15:15:10+01:00",
+        "outcome": "incomplete"
+      }
+    },
+    {
+      "path": "/Volumes/Photos SSD",
+      "name": "Photos SSD",
+      "is_card": false,
+      "is_volume": true,
+      "camera": null,
+      "filesystem": "apfs",
+      "total_bytes": 1000204886016,
+      "free_bytes": 512110190592,
+      "read_only": false,
+      "last_ingest": null
+    }
+  ]
+}

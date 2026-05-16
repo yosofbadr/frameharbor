@@ -1,0 +1,20 @@
+{
+  "layouts": [
+    { "id": "date", "name": "By date", "template": "{date}", "example": "2026-05-10/IMG_0001.CR3" },
+    { "id": "date-camera", "name": "Date, then camera", "template": "{date}/{camera}", "example": "2026-05-10/Canon EOS R5/IMG_0001.CR3" },
+    { "id": "year-date-kind", "name": "Year, date, kind", "template": "{year}/{date}/{kind}", "example": "2026/2026-05-10/Photos/IMG_0001.CR3" },
+    { "id": "name-date", "name": "Shoot name, then date", "template": "{name}/{date}", "example": "Lisbon/2026-05-10/IMG_0001.CR3" },
+    { "id": "mirror", "name": "Mirror the card", "template": "{card}/{path}", "example": "EOS_DIGITAL/DCIM/100CANON/IMG_0001.CR3" }
+  ],
+  "tokens": [
+    { "token": "{year}", "description": "Year the file was captured" },
+    { "token": "{month}", "description": "Month, two digits" },
+    { "token": "{day}", "description": "Day, two digits" },
+    { "token": "{date}", "description": "Capture date, YYYY-MM-DD" },
+    { "token": "{camera}", "description": "Camera make and model" },
+    { "token": "{kind}", "description": "Photos, Video, Audio or Other" },
+    { "token": "{card}", "description": "Name of the card or source folder" },
+    { "token": "{name}", "description": "Shoot name" },
+    { "token": "{path}", "description": "Original folder on the card" }
+  ]
+}

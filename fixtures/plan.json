@@ -1,0 +1,53 @@
+{
+  "source": {
+    "path": "/Volumes/EOS_DIGITAL",
+    "name": "EOS_DIGITAL",
+    "is_card": true,
+    "is_volume": true,
+    "camera": "Canon EOS R5",
+    "filesystem": "exfat",
+    "total_bytes": 127999672320,
+    "free_bytes": 79788437504,
+    "read_only": false
+  },
+  "layout": "{date}/{camera}",
+  "name": null,
+  "files": 6,
+  "bytes": 1396703232,
+  "destinations": [
+    {
+      "path": "/Volumes/Photos SSD/Ingest",
+      "free_bytes": 512110190592,
+      "copy": { "files": 4, "bytes": 1339031552 },
+      "existing": { "files": 2, "bytes": 57671680 },
+      "enough_space": true
+    },
+    {
+      "path": "/Volumes/Backup/Ingest",
+      "free_bytes": 1048576,
+      "copy": { "files": 6, "bytes": 1396703232 },
+      "existing": { "files": 0, "bytes": 0 },
+      "enough_space": false
+    }
+  ],
+  "folders": [
+    { "path": "2026-05-10/Canon EOS R5", "files": 5, "bytes": 115347456 },
+    { "path": "2026-05-11/Canon EOS R5", "files": 1, "bytes": 1281355776 }
+  ],
+  "problems": [
+    {
+      "code": "not_enough_space",
+      "message": "Backup needs 1.4 GB but has 1 MB free.",
+      "destination": "/Volumes/Backup/Ingest"
+    }
+  ],
+  "ready": false,
+  "entries": [
+    { "path": "DCIM/100CANON/IMG_0001.CR3", "to": "2026-05-10/Canon EOS R5/IMG_0001.CR3", "bytes": 47185920, "kind": "raw" },
+    { "path": "DCIM/100CANON/IMG_0001.JPG", "to": "2026-05-10/Canon EOS R5/IMG_0001.JPG", "bytes": 10485760, "kind": "photo" },
+    { "path": "DCIM/100CANON/IMG_0001.XMP", "to": "2026-05-10/Canon EOS R5/IMG_0001.XMP", "bytes": 4096, "kind": "sidecar" },
+    { "path": "DCIM/100CANON/IMG_0002.CR3", "to": "2026-05-10/Canon EOS R5/IMG_0002.CR3", "bytes": 47185920, "kind": "raw" },
+    { "path": "DCIM/100CANON/IMG_0002.JPG", "to": "2026-05-10/Canon EOS R5/IMG_0002.JPG", "bytes": 10485760, "kind": "photo" },
+    { "path": "DCIM/100CANON/MVI_0003.MP4", "to": "2026-05-11/Canon EOS R5/MVI_0003.MP4", "bytes": 1281355776, "kind": "video" }
+  ]
+}

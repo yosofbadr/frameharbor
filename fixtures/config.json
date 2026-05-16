@@ -1,0 +1,6 @@
+{
+  "destinations": ["/Volumes/Photos SSD/Ingest", "/Volumes/Backup/Ingest"],
+  "layout": "{date}/{camera}",
+  "eject": false,
+  "mhl": true
+}

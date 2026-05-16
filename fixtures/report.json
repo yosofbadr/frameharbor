@@ -1,0 +1,105 @@
+{
+  "version": 1,
+  "job_id": "20260513-141502-x7k2",
+  "started_at": "2026-05-13T15:15:02+01:00",
+  "finished_at": "2026-05-13T15:15:10+01:00",
+  "duration_secs": 7.4,
+  "outcome": "incomplete",
+  "error": null,
+  "source": {
+    "path": "/Volumes/EOS_DIGITAL",
+    "name": "EOS_DIGITAL",
+    "is_card": true,
+    "is_volume": true,
+    "camera": "Canon EOS R5",
+    "filesystem": "exfat",
+    "total_bytes": 127999672320,
+    "free_bytes": 79788437504,
+    "read_only": false
+  },
+  "destinations": [
+    {
+      "path": "/Volumes/Photos SSD/Ingest",
+      "verified": { "files": 3, "bytes": 1328545792 },
+      "existing": { "files": 2, "bytes": 57671680 },
+      "failed": { "files": 1, "bytes": 10485760 },
+      "mhl": ["ascmhl/0001_Ingest_2026-05-13_141502Z.mhl"],
+      "mhl_error": null
+    }
+  ],
+  "layout": "{date}/{camera}",
+  "name": null,
+  "totals": { "files": 6, "bytes": 1396703232, "verified": 3, "existing": 2, "failed": 1 },
+  "bytes_per_sec": 199229440,
+  "hash": "blake3",
+  "ejected": false,
+  "added_files": 3,
+  "files": [
+    {
+      "path": "DCIM/100CANON/IMG_0001.CR3",
+      "bytes": 47185920,
+      "kind": "raw",
+      "captured": "2026-05-10T09:14:02+01:00",
+      "hash": null,
+      "xxh64": null,
+      "copies": [
+        { "destination": 0, "to": "2026-05-10/Canon EOS R5/IMG_0001.CR3", "status": "existing", "error": null }
+      ]
+    },
+    {
+      "path": "DCIM/100CANON/IMG_0001.JPG",
+      "bytes": 10485760,
+      "kind": "photo",
+      "captured": "2026-05-10T09:14:02+01:00",
+      "hash": null,
+      "xxh64": null,
+      "copies": [
+        { "destination": 0, "to": "2026-05-10/Canon EOS R5/IMG_0001.JPG", "status": "existing", "error": null }
+      ]
+    },
+    {
+      "path": "DCIM/100CANON/IMG_0001.XMP",
+      "bytes": 4096,
+      "kind": "sidecar",
+      "captured": "2026-05-10T09:14:02+01:00",
+      "hash": "8b1f0c2a6d4e9a7350c1e2f3a4b5c6d7e8f90123456789abcdef0123456789ab",
+      "xxh64": "5a1c9e07d3b84f62",
+      "copies": [
+        { "destination": 0, "to": "2026-05-10/Canon EOS R5/IMG_0001.XMP", "status": "verified", "error": null }
+      ]
+    },
+    {
+      "path": "DCIM/100CANON/IMG_0002.CR3",
+      "bytes": 47185920,
+      "kind": "raw",
+      "captured": "2026-05-10T09:15:40+01:00",
+      "hash": "1d9c4f7be02a5e6813f4a7b0c3d6e9f2051847a6b9c2d5e8f1041a7b3c6d9e0f",
+      "xxh64": "c03e7b19a5d2846f",
+      "copies": [
+        { "destination": 0, "to": "2026-05-10/Canon EOS R5/IMG_0002.CR3", "status": "verified", "error": null }
+      ]
+    },
+    {
+      "path": "DCIM/100CANON/IMG_0002.JPG",
+      "bytes": 10485760,
+      "kind": "photo",
+      "captured": "2026-05-10T09:15:40+01:00",
+      "hash": null,
+      "xxh64": null,
+      "copies": [
+        { "destination": 0, "to": "2026-05-10/Canon EOS R5/IMG_0002.JPG", "status": "failed", "error": "Source file changed while it was being copied." }
+      ]
+    },
+    {
+      "path": "DCIM/100CANON/MVI_0003.MP4",
+      "bytes": 1281355776,
+      "kind": "video",
+      "captured": "2026-05-11T16:40:11+01:00",
+      "hash": "c47e1a905b3d68f2a1740e9d2c5b8f3a6e9017d4a7c0b3e6f9125a8d1c4f7b0e",
+      "xxh64": "0b7d42f6918ce3a5",
+      "copies": [
+        { "destination": 0, "to": "2026-05-11/Canon EOS R5/MVI_0003.MP4", "status": "verified", "error": null }
+      ]
+    }
+  ]
+}

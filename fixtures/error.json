@@ -1,0 +1,13 @@
+{
+  "error": {
+    "code": "not_ready",
+    "message": "Backup needs 1.4 GB but has 1 MB free.",
+    "problems": [
+      {
+        "code": "not_enough_space",
+        "message": "Backup needs 1.4 GB but has 1 MB free.",
+        "destination": "/Volumes/Backup/Ingest"
+      }
+    ]
+  }
+}

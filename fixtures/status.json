@@ -1,0 +1,33 @@
+{
+  "jobs": [
+    {
+      "job_id": "20260513-141502-x7k2",
+      "pid": 48213,
+      "started_at": "2026-05-13T15:15:02+01:00",
+      "source": {
+        "path": "/Volumes/EOS_DIGITAL",
+        "name": "EOS_DIGITAL",
+        "is_card": true,
+        "is_volume": true,
+        "camera": "Canon EOS R5",
+        "filesystem": "exfat",
+        "total_bytes": 127999672320,
+        "free_bytes": 79788437504,
+        "read_only": false
+      },
+      "destinations": ["/Volumes/Photos SSD/Ingest"],
+      "progress": {
+        "phase": "copying",
+        "fraction": 0.31,
+        "files_done": 3,
+        "files_total": 6,
+        "bytes_copied": 520093696,
+        "bytes_verified": 57675776,
+        "bytes_total": 1396703232,
+        "bytes_per_sec": 183500800,
+        "eta_secs": 6,
+        "current": "DCIM/100CANON/MVI_0003.MP4"
+      }
+    }
+  ]
+}

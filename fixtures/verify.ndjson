@@ -1,0 +1,3 @@
+{"event":"started","job_ids":["20260513-141502-x7k2"],"files":4,"bytes":1385730048}
+{"event":"progress","fraction":0.42,"files_done":2,"files_total":4,"bytes_done":582006620,"bytes_total":1385730048,"bytes_per_sec":412000000,"eta_secs":2,"current":"2026-05-11/Canon EOS R5/MVI_0003.MP4"}
+{"event":"finished","result":{"job_ids":["20260513-141502-x7k2"],"checked":4,"ok":3,"missing":[{"destination":"/Volumes/Photos SSD/Ingest","path":"2026-05-10/Canon EOS R5/IMG_0001.XMP"}],"mismatched":[],"unreachable":[]}}

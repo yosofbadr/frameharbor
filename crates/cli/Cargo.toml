@@ -1,0 +1,22 @@
+[package]
+name = "frameharbor-cli"
+description = "Verified camera-card ingest from the command line"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "frameharbor"
+path = "src/main.rs"
+
+[dependencies]
+clap = { version = "4", features = ["derive"] }
+frameharbor-core.workspace = true
+rustix = { version = "1", features = ["termios"] }
+serde.workspace = true
+serde_json.workspace = true
+signal-hook = "0.4"
+
+[dev-dependencies]
+rustix = { version = "1", features = ["fs"] }
+tempfile.workspace = true

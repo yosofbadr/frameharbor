@@ -1,0 +1,41 @@
+{
+  "source": {
+    "path": "/Volumes/EOS_DIGITAL",
+    "name": "EOS_DIGITAL",
+    "is_card": true,
+    "is_volume": true,
+    "camera": "Canon EOS R5",
+    "filesystem": "exfat",
+    "total_bytes": 127999672320,
+    "free_bytes": 79788437504,
+    "read_only": false
+  },
+  "files": 6,
+  "bytes": 1396703232,
+  "kinds": [
+    { "kind": "raw", "files": 2, "bytes": 94371840, "extensions": ["CR3"] },
+    { "kind": "photo", "files": 2, "bytes": 20971520, "extensions": ["JPG"] },
+    { "kind": "video", "files": 1, "bytes": 1281355776, "extensions": ["MP4"] },
+    { "kind": "sidecar", "files": 1, "bytes": 4096, "extensions": ["XMP"] }
+  ],
+  "captured": {
+    "from": "2026-05-10T09:14:02+01:00",
+    "to": "2026-05-11T16:40:11+01:00"
+  },
+  "days": [
+    { "date": "2026-05-10", "files": 5, "bytes": 115347456 },
+    { "date": "2026-05-11", "files": 1, "bytes": 1281355776 }
+  ],
+  "ignored": 3,
+  "skipped": [
+    { "path": "DCIM/100CANON/link.jpg", "reason": "symlink" }
+  ],
+  "entries": [
+    { "path": "DCIM/100CANON/IMG_0001.CR3", "bytes": 47185920, "kind": "raw", "captured": "2026-05-10T09:14:02+01:00" },
+    { "path": "DCIM/100CANON/IMG_0001.JPG", "bytes": 10485760, "kind": "photo", "captured": "2026-05-10T09:14:02+01:00" },
+    { "path": "DCIM/100CANON/IMG_0001.XMP", "bytes": 4096, "kind": "sidecar", "captured": "2026-05-10T09:14:02+01:00" },
+    { "path": "DCIM/100CANON/IMG_0002.CR3", "bytes": 47185920, "kind": "raw", "captured": "2026-05-10T09:15:40+01:00" },
+    { "path": "DCIM/100CANON/IMG_0002.JPG", "bytes": 10485760, "kind": "photo", "captured": "2026-05-10T09:15:40+01:00" },
+    { "path": "DCIM/100CANON/MVI_0003.MP4", "bytes": 1281355776, "kind": "video", "captured": "2026-05-11T16:40:11+01:00" }
+  ]
+}

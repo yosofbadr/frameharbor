@@ -1,0 +1,15 @@
+.DS_Store
+/target
+/.build
+
+# Xcode
+/app/FrameHarbor.xcodeproj
+/app/build
+DerivedData
+xcuserdata
+*.xcuserstate
+
+# Raycast
+node_modules
+/raycast/dist
+raycast-env.d.ts

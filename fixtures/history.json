@@ -1,0 +1,86 @@
+{
+  "reports": [
+    {
+      "version": 1,
+      "job_id": "20260513-141502-x7k2",
+      "started_at": "2026-05-13T15:15:02+01:00",
+      "finished_at": "2026-05-13T15:15:10+01:00",
+      "duration_secs": 7.4,
+      "outcome": "incomplete",
+      "error": null,
+      "source": {
+        "path": "/Volumes/EOS_DIGITAL",
+        "name": "EOS_DIGITAL",
+        "is_card": true,
+        "is_volume": true,
+        "camera": "Canon EOS R5",
+        "filesystem": "exfat",
+        "total_bytes": 127999672320,
+        "free_bytes": 79788437504,
+        "read_only": false
+      },
+      "destinations": [
+        {
+          "path": "/Volumes/Photos SSD/Ingest",
+          "verified": { "files": 3, "bytes": 1328545792 },
+          "existing": { "files": 2, "bytes": 57671680 },
+          "failed": { "files": 1, "bytes": 10485760 },
+          "mhl": ["ascmhl/0001_Ingest_2026-05-13_141502Z.mhl"],
+          "mhl_error": null
+        }
+      ],
+      "layout": "{date}/{camera}",
+      "name": null,
+      "totals": { "files": 6, "bytes": 1396703232, "verified": 3, "existing": 2, "failed": 1 },
+      "bytes_per_sec": 199229440,
+      "hash": "blake3",
+      "ejected": false,
+      "added_files": 3
+    },
+    {
+      "version": 1,
+      "job_id": "20260509-183040-m3qa",
+      "started_at": "2026-05-09T19:30:40+01:00",
+      "finished_at": "2026-05-09T19:36:02+01:00",
+      "duration_secs": 322.1,
+      "outcome": "verified",
+      "error": null,
+      "source": {
+        "path": "/Volumes/Untitled",
+        "name": "Untitled",
+        "is_card": true,
+        "is_volume": true,
+        "camera": "Sony ILCE-7M4",
+        "filesystem": "exfat",
+        "total_bytes": 63988301824,
+        "free_bytes": 2147483648,
+        "read_only": false
+      },
+      "destinations": [
+        {
+          "path": "/Volumes/Photos SSD/Ingest",
+          "verified": { "files": 1284, "bytes": 61203283968 },
+          "existing": { "files": 0, "bytes": 0 },
+          "failed": { "files": 0, "bytes": 0 },
+          "mhl": ["Lisbon/ascmhl/0001_Lisbon_2026-05-09_183040Z.mhl"],
+          "mhl_error": null
+        },
+        {
+          "path": "/Volumes/Backup/Ingest",
+          "verified": { "files": 1284, "bytes": 61203283968 },
+          "existing": { "files": 0, "bytes": 0 },
+          "failed": { "files": 0, "bytes": 0 },
+          "mhl": ["Lisbon/ascmhl/0001_Lisbon_2026-05-09_183040Z.mhl"],
+          "mhl_error": null
+        }
+      ],
+      "layout": "{name}/{date}",
+      "name": "Lisbon",
+      "totals": { "files": 1284, "bytes": 61203283968, "verified": 1284, "existing": 0, "failed": 0 },
+      "bytes_per_sec": 190016000,
+      "hash": "blake3",
+      "ejected": true,
+      "added_files": 0
+    }
+  ]
+}
