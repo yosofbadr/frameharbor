@@ -1,0 +1,64 @@
+name: FrameHarbor
+options:
+  bundleIdPrefix: com.yosofbadr
+  deploymentTarget:
+    macOS: "26.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    MARKETING_VERSION: 0.1.0
+    CURRENT_PROJECT_VERSION: 1
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    ENABLE_HARDENED_RUNTIME: YES
+    ENABLE_USER_SCRIPT_SANDBOXING: NO
+    DEAD_CODE_STRIPPING: YES
+    # The app has no App Intents, and the extractor warns about that.
+    LM_SKIP_METADATA_EXTRACTION: YES
+    # The bundled tool is built for the machine it is built on, so the app is too.
+    ONLY_ACTIVE_ARCH: YES
+    # Path of a frameharbor binary to bundle instead of building one with cargo.
+    FRAMEHARBOR_PREBUILT_CLI: ""
+  configs:
+    Release:
+      # Leaves out the entitlement that lets a debugger attach. Apple does not
+      # notarize an app that has it.
+      CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+targets:
+  FrameHarbor:
+    type: application
+    platform: macOS
+    sources:
+      - FrameHarbor
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yosofbadr.FrameHarbor
+        INFOPLIST_FILE: FrameHarbor/Resources/Info.plist
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+    postBuildScripts:
+      - name: Embed command line tool
+        script: '"$SRCROOT/scripts/embed-cli.sh"'
+        basedOnDependencyAnalysis: false
+  FrameHarborTests:
+    type: bundle.unit-test
+    platform: macOS
+    # Compiled together with the sources under test, so that running the tests
+    # does not launch the app and its real engine.
+    sources:
+      - FrameHarborTests
+      - FrameHarbor/Engine
+      - FrameHarbor/Model
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.yosofbadr.FrameHarborTests
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  FrameHarbor:
+    build:
+      targets:
+        FrameHarbor: all
+        FrameHarborTests: [test]
+    test:
+      targets:
+        - FrameHarborTests
