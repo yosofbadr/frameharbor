@@ -1,0 +1,59 @@
+set shell := ["bash", "-euo", "pipefail", "-c"]
+
+# Lists the recipes.
+default:
+    @just --list
+
+# Every check CI runs.
+check: rust mhl app-test raycast
+
+# Formatting, lints and tests for the engine and the CLI.
+rust:
+    cargo fmt --check
+    cargo clippy --workspace --all-targets -- -D warnings
+    cargo test --workspace
+
+# Tests that mount disk images under /Volumes. Slow, and macOS only.
+volumes:
+    cargo test -p frameharbor-cli --test volumes -- --ignored --test-threads=1
+
+# Copies 1.5 GB to one and two destinations and compares with cp.
+bench:
+    cargo run --release -p frameharbor-cli --example bench
+
+# Installs the CLI to ~/.cargo/bin.
+install:
+    cargo install --path crates/cli --locked
+
+project:
+    cd app && xcodegen generate --quiet
+
+# Builds FrameHarbor.app into app/build.
+app: project
+    xcodebuild -project app/FrameHarbor.xcodeproj -scheme FrameHarbor -configuration Release \
+        -derivedDataPath app/build -quiet build
+    @echo "app/build/Build/Products/Release/FrameHarbor.app"
+
+app-test: project
+    xcodebuild -project app/FrameHarbor.xcodeproj -scheme FrameHarbor \
+        -derivedDataPath app/build -quiet test
+
+raycast:
+    cd raycast && npm ci --silent && npx tsc --noEmit && npm test && npm run lint && npm run build
+
+# Runs the Raycast extension in Raycast's development mode.
+raycast-dev:
+    cd raycast && npm run dev
+
+# Mounts a fake camera card. See the script for options.
+card *args:
+    swift scripts/make-card.swift {{args}}
+
+# Redraws the app and extension icons.
+icon:
+    swift scripts/make-icon.swift
+
+# Checks our ASC MHL output with the ASC's reference tool. Needs uv.
+mhl:
+    cargo build -p frameharbor-cli
+    scripts/check-mhl.sh target/debug/frameharbor
