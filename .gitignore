@@ -13,3 +13,6 @@ xcuserdata
 node_modules
 /raycast/dist
 raycast-env.d.ts
+
+# Release archives
+/dist

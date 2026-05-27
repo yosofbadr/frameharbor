@@ -1,5 +1,7 @@
 set shell := ["bash", "-euo", "pipefail", "-c"]
 
+version := `sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml`
+
 # Lists the recipes.
 default:
     @just --list
@@ -37,6 +39,13 @@ app: project
 app-test: project
     xcodebuild -project app/FrameHarbor.xcodeproj -scheme FrameHarbor \
         -derivedDataPath app/build -quiet test
+
+# Packs the app and the CLI into dist/, the files a release carries.
+dist: app
+    rm -rf dist && mkdir dist
+    ditto -c -k --keepParent app/build/Build/Products/Release/FrameHarbor.app dist/FrameHarbor-{{version}}.zip
+    tar -czf dist/frameharbor-{{version}}-macos-arm64.tar.gz -C target/release frameharbor
+    cd dist && shasum -a 256 * > SHA256SUMS
 
 raycast:
     cd raycast && npm ci --silent && npx tsc --noEmit && npm test && npm run lint && npm run build
