@@ -2,7 +2,7 @@ use std::fmt;
 use std::time::SystemTime;
 
 use jiff::tz::TimeZone;
-use jiff::{Timestamp, Zoned};
+use jiff::{Timestamp, ZonedDateTime};
 use serde::{Deserialize, Deserializer, Serialize, Serializer, de};
 
 const RFC_3339: &str = "%Y-%m-%dT%H:%M:%S%:z";
@@ -10,12 +10,12 @@ const RFC_3339: &str = "%Y-%m-%dT%H:%M:%S%:z";
 /// An instant with the local UTC offset that applied to it, written to JSON as
 /// RFC 3339 with second precision.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
-pub struct LocalTime(Zoned);
+pub struct LocalTime(ZonedDateTime);
 
 impl LocalTime {
     #[must_use]
     pub fn now() -> Self {
-        Self(Zoned::now())
+        Self(ZonedDateTime::now())
     }
 
     pub fn year(&self) -> String {
@@ -45,7 +45,7 @@ impl From<SystemTime> for LocalTime {
     fn from(time: SystemTime) -> Self {
         // A corrupt directory entry can hold a date outside the calendar.
         let instant = Timestamp::try_from(time).unwrap_or(Timestamp::UNIX_EPOCH);
-        Self(instant.to_zoned(TimeZone::system()))
+        Self(instant.to_zoned_datetime(TimeZone::system()))
     }
 }
 
@@ -64,7 +64,7 @@ impl Serialize for LocalTime {
 impl<'de> Deserialize<'de> for LocalTime {
     fn deserialize<D: Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
         let text = String::deserialize(deserializer)?;
-        Zoned::strptime(RFC_3339, &text)
+        ZonedDateTime::strptime(RFC_3339, &text)
             .map(Self)
             .map_err(de::Error::custom)
     }

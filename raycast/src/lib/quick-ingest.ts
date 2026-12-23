@@ -1,9 +1,7 @@
 import type { Config, Job, Source } from "../cli/documents";
 
 export type QuickIngestDecision =
-  | { action: "start"; source: Source }
-  | { action: "already-running"; job: Job }
-  | { action: "choose" };
+  { action: "start"; source: Source } | { action: "already-running"; job: Job } | { action: "choose" };
 
 export function decideQuickIngest(sources: Source[], jobs: Job[], config: Config): QuickIngestDecision {
   const [card, ...otherCards] = sources.filter((source) => source.is_card);
