@@ -54,7 +54,7 @@ struct MediaGrid: NSViewRepresentable {
     fileprivate static func section(
         _ tileWidth: Double, in environment: any NSCollectionLayoutEnvironment
     ) -> NSCollectionLayoutSection {
-        let spacing = 20.0
+        let spacing = 12.0
         let inset = 20.0
         let width = environment.container.effectiveContentSize.width - inset * 2
         let columns = max(1, Int((width + spacing) / (tileWidth + spacing)))
@@ -81,10 +81,13 @@ struct MediaGrid: NSViewRepresentable {
 }
 
 /// A collection view that answers the keyboard the way Finder does: Space opens
-/// Quick Look, and an arrow key starts at the first item on screen.
+/// Quick Look, and an arrow key starts at the first item on screen. It also
+/// tells the tile under the pointer to show its caption.
 final class GridCollectionView: NSCollectionView {
     var onPreview: () -> Void = {}
     var onZoom: (Double) -> Void = { _ in }
+    private weak var hovered: MediaCellView?
+    private var hoverArea: NSTrackingArea?
 
     override func keyDown(with event: NSEvent) {
         if event.charactersIgnoringModifiers == " " {
@@ -109,6 +112,54 @@ final class GridCollectionView: NSCollectionView {
     override func layout() {
         super.layout()
         removeAbandonedCells()
+        hoverUnderPointer()
+    }
+
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        NotificationCenter.default.removeObserver(self, name: NSView.boundsDidChangeNotification, object: nil)
+        guard window != nil else { return }
+        if hoverArea == nil {
+            let area = NSTrackingArea(
+                rect: .zero, options: [.mouseEnteredAndExited, .mouseMoved, .activeInActiveApp, .inVisibleRect],
+                owner: self)
+            addTrackingArea(area)
+            hoverArea = area
+        }
+        // Scrolling moves the tiles under a pointer that stays still.
+        guard let clip = enclosingScrollView?.contentView else { return }
+        clip.postsBoundsChangedNotifications = true
+        NotificationCenter.default.addObserver(
+            self, selector: #selector(hoverUnderPointer), name: NSView.boundsDidChangeNotification, object: clip)
+    }
+
+    override func mouseEntered(with event: NSEvent) {
+        hover(at: convert(event.locationInWindow, from: nil))
+    }
+
+    override func mouseMoved(with event: NSEvent) {
+        hover(at: convert(event.locationInWindow, from: nil))
+    }
+
+    override func mouseExited(with event: NSEvent) {
+        hover(at: nil)
+    }
+
+    @objc private func hoverUnderPointer() {
+        guard let window, NSApp.isActive else { return hover(at: nil) }
+        hover(at: convert(window.mouseLocationOutsideOfEventStream, from: nil))
+    }
+
+    private func hover(at point: NSPoint?) {
+        var tile: MediaCellView?
+        // The day's header is pinned over the top of the grid.
+        let clear = visibleRect.divided(atDistance: MediaGrid.headerHeight, from: .minYEdge).remainder
+        if let point, clear.contains(point), let path = indexPathForItem(at: point) {
+            tile = item(at: path)?.view as? MediaCellView
+        }
+        if hovered !== tile { hovered?.setHovered(false) }
+        tile?.setHovered(true)
+        hovered = tile
     }
 
     /// While its size changes, a collection view can ask for cells and then drop

@@ -84,25 +84,24 @@ final class MediaCell: NSCollectionViewItem {
     }
 }
 
-/// A tile: the picture cropped to one shape, then the name and a line about
-/// the file. A ring around the picture marks the selection.
+/// A tile: the picture cropped to one shape. The name and a line about the
+/// file show over it while the pointer is there. A ring marks the selection.
 final class MediaCellView: NSView {
     /// Width over height of every picture, the shape of a camera's frame.
     private static let aspect = 1.5
-    private static let captionHeight = 46.0
 
     static func height(forWidth width: Double) -> Double {
-        (width / aspect).rounded() + captionHeight
+        (width / aspect).rounded()
     }
 
     private let picture = CALayer()
     private let ring = CALayer()
     private let placeholder = NSImageView()
-    private let name = NSTextField(labelWithString: "")
-    private let detail = NSTextField(labelWithString: "")
-    private let caption = BadgeLabel()
+    private let caption = CaptionOverlay()
+    private let badge = BadgeLabel()
     private let statusBadge = NSImageView()
     private var kind = MediaKind.photo
+    private var isHovered = false
 
     var image: CGImage? {
         didSet {
@@ -115,7 +114,7 @@ final class MediaCellView: NSView {
     var duration: Duration? {
         didSet {
             guard kind == .video else { return }
-            caption.text = duration.map { $0.formatted(.time(pattern: .minuteSecond)) } ?? ""
+            badge.text = duration.map { $0.formatted(.time(pattern: .minuteSecond)) } ?? ""
             needsLayout = true
         }
     }
@@ -159,14 +158,10 @@ final class MediaCellView: NSView {
             ]
             layer?.addSublayer(part)
         }
-        name.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
-        name.lineBreakMode = .byTruncatingMiddle
-        detail.font = .preferredFont(forTextStyle: .callout)
-        detail.textColor = .secondaryLabelColor
-        detail.lineBreakMode = .byTruncatingTail
+        caption.alphaValue = 0
         placeholder.symbolConfiguration = .init(textStyle: .title1)
         placeholder.contentTintColor = .tertiaryLabelColor
-        for subview in [placeholder, name, detail, caption, statusBadge] { addSubview(subview) }
+        for subview in [placeholder, caption, badge, statusBadge] { addSubview(subview) }
         setAccessibilityElement(true)
         setAccessibilityRole(.image)
     }
@@ -182,13 +177,22 @@ final class MediaCellView: NSView {
         image = nil
         placeholder.isHidden = false
         placeholder.image = NSImage(systemSymbolName: media.kind.symbolName, accessibilityDescription: nil)
-        name.stringValue = media.name
-        detail.stringValue = media.detail
-        caption.symbolName = media.kind == .video ? "video.fill" : nil
-        caption.text = ""
-        toolTip = "\(media.name)\n\(media.captured.formatted(date: .abbreviated, time: .shortened))"
+        caption.name.stringValue = media.name
+        caption.detail.stringValue = media.detail
+        badge.symbolName = media.kind == .video ? "video.fill" : nil
+        badge.text = ""
+        setHovered(false, animated: false)
         updateAccessibility()
         needsLayout = true
+    }
+
+    func setHovered(_ hovered: Bool, animated: Bool = true) {
+        guard hovered != isHovered else { return }
+        isHovered = hovered
+        NSAnimationContext.runAnimationGroup { context in
+            context.duration = animated ? 0.12 : 0
+            caption.animator().alphaValue = hovered ? 1 : 0
+        }
     }
 
     override func updateLayer() {
@@ -201,19 +205,16 @@ final class MediaCellView: NSView {
 
     override func layout() {
         super.layout()
-        let frame = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - Self.captionHeight)
+        let frame = bounds
         picture.contentsScale = window?.backingScaleFactor ?? 2
         picture.frame = frame
         // The ring stands clear of the picture, as a selection does in Photos.
         ring.frame = frame.insetBy(dx: -5.5, dy: -5.5)
         placeholder.frame = frame
 
-        name.frame = NSRect(x: 2, y: frame.maxY + 8, width: bounds.width - 4, height: 17)
-        detail.frame = NSRect(x: 2, y: frame.maxY + 26, width: bounds.width - 4, height: 16)
-
-        let captionSize = caption.fittingSize
-        caption.frame = NSRect(
-            x: 8, y: frame.maxY - captionSize.height - 8, width: captionSize.width, height: captionSize.height)
+        let captionHeight = min(CaptionOverlay.height, frame.height)
+        caption.frame = NSRect(x: 0, y: frame.maxY - captionHeight, width: frame.width, height: captionHeight)
+        badge.frame = NSRect(origin: NSPoint(x: 8, y: 8), size: badge.fittingSize)
         statusBadge.frame = NSRect(x: frame.maxX - 26, y: 8, width: 18, height: 18)
     }
 
@@ -224,7 +225,50 @@ final class MediaCellView: NSView {
 
     private func updateAccessibility() {
         setAccessibilityLabel(
-            [name.stringValue, detail.stringValue, status?.label].compactMap(\.self).joined(separator: ", "))
+            [caption.name.stringValue, caption.detail.stringValue, status?.label]
+                .compactMap(\.self).joined(separator: ", "))
+    }
+}
+
+/// The name and a line about the file, on a shade that keeps them legible over
+/// any picture.
+private final class CaptionOverlay: NSView {
+    static let height = 64.0
+
+    let name = NSTextField(labelWithString: "")
+    let detail = NSTextField(labelWithString: "")
+
+    init() {
+        super.init(frame: .zero)
+        wantsLayer = true
+        // The tile's own corners, so the shade does not square them off.
+        layer?.cornerRadius = 10
+        layer?.cornerCurve = .continuous
+        layer?.maskedCorners = [.layerMinXMaxYCorner, .layerMaxXMaxYCorner]
+        name.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
+        name.textColor = .white
+        name.lineBreakMode = .byTruncatingMiddle
+        detail.font = .preferredFont(forTextStyle: .callout)
+        detail.textColor = NSColor.white.withAlphaComponent(0.8)
+        detail.lineBreakMode = .byTruncatingTail
+        for label in [name, detail] { addSubview(label) }
+    }
+
+    @available(*, unavailable)
+    required init?(coder: NSCoder) { fatalError("init(coder:) is not used") }
+
+    override var isFlipped: Bool { true }
+
+    override func makeBackingLayer() -> CALayer {
+        let shade = CAGradientLayer()
+        shade.colors = [0, 0.45, 0.7].map { NSColor.black.withAlphaComponent($0).cgColor }
+        return shade
+    }
+
+    override func layout() {
+        super.layout()
+        name.frame = NSRect(x: 10, y: bounds.maxY - 43, width: bounds.width - 20, height: 17)
+        detail.frame = NSRect(x: 10, y: bounds.maxY - 25, width: bounds.width - 20, height: 16)
     }
 }
 
