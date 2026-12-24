@@ -126,7 +126,7 @@ extension MediaGrid {
         private var hasLoaded = false
         /// The item kept at the top while the size changes, and where that put
         /// the scroll position. It holds until the user scrolls.
-        private var anchor: (item: IndexPath, offset: Double)?
+        private var anchor: (item: IndexPath, offset: CGFloat)?
 
         init(_ grid: MediaGrid) { self.grid = grid }
 
