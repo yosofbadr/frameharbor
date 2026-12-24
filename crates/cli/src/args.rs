@@ -2,6 +2,7 @@ use std::path::PathBuf;
 
 use clap::{Args, Parser, Subcommand};
 use frameharbor_core::{JobId, Kind, Layout};
+use serde::Deserialize;
 
 /// Copy camera cards to one or more drives and verify every file.
 #[derive(Debug, Parser)]
@@ -79,11 +80,18 @@ pub enum Command {
         #[arg(long, value_name = "TEMPLATE")]
         check: Option<String>,
     },
+    /// Serve AI agents over the Model Context Protocol
+    ///
+    /// For an MCP client to start, not a person: it reads JSON-RPC messages
+    /// from standard input and answers on standard output.
+    Mcp,
     /// Show the version of this program and of its JSON output
     Version,
 }
 
-#[derive(Debug, Args)]
+/// The MCP tools that plan and ingest take the same arguments, as JSON.
+#[derive(Debug, Default, Args, Deserialize)]
+#[serde(default)]
 pub struct PlanArgs {
     /// Destination folder; repeat to copy to several [default: from config]
     #[arg(long = "to", value_name = "FOLDER")]
@@ -110,12 +118,13 @@ pub struct PlanArgs {
     pub rehash_existing: bool,
 }
 
-#[derive(Debug, Args)]
+#[derive(Debug, Args, Deserialize)]
 pub struct IngestArgs {
     /// Card or folder to copy from
     pub source: PathBuf,
 
     #[command(flatten)]
+    #[serde(flatten)]
     pub plan: PlanArgs,
 
     /// Eject the card if every file verifies [default: from config]
@@ -130,18 +139,22 @@ pub struct IngestArgs {
 
     /// Do not write ASC MHL manifests to the destinations
     #[arg(long)]
+    #[serde(default)]
     pub no_mhl: bool,
 
     /// Post a notification when the ingest ends
     #[arg(long)]
+    #[serde(default)]
     pub notify: bool,
 
     /// Run in the background and print the job id
     #[arg(long)]
+    #[serde(skip)]
     pub detach: bool,
 
     /// Set by `--detach` for the process it starts
     #[arg(long, hide = true, conflicts_with = "detach")]
+    #[serde(skip)]
     pub job_id: Option<JobId>,
 }
 

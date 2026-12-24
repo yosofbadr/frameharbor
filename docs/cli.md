@@ -7,8 +7,8 @@ JSON shape, and the Rust, Swift and TypeScript test suites all decode them.
 
 ## Rules
 
-- `--json` works on every command. Output is one JSON document, or one event
-  per line for `ingest` and `verify`.
+- `--json` works on every command except `mcp`, which speaks its own protocol.
+  Output is one JSON document, or one event per line for `ingest` and `verify`.
 - Exit codes: `0` success, `1` failure (including an ingest that did not verify
   every file), `2` usage, `130` cancelled.
 - Errors go to stderr as `error: ...`. With `--json`, stdout also gets
@@ -32,6 +32,7 @@ JSON shape, and the Rust, Swift and TypeScript test suites all decode them.
 | `verify <job or dir>` | Re-read the copies and compare hashes | `verify.ndjson` |
 | `config show\|set\|path` | Default destinations, layout, eject, ASC MHL | `config.json` |
 | `layouts` | Layout presets, or `--check` a template | `layouts.json` |
+| `mcp` | Serve the commands to AI agents, see [mcp.md](mcp.md) | |
 
 `plan` and `ingest` take the same options:
 

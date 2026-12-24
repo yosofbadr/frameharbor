@@ -2,7 +2,7 @@ use std::io::{self, Write};
 
 use frameharbor_core::Error;
 use serde::Serialize;
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::text::Style;
 
@@ -42,16 +42,21 @@ impl Output {
         if !self.json {
             return;
         }
-        let mut object = json!({"code": error.code(), "message": error.to_string()});
-        if let Error::NotReady(problems) = error {
-            object["problems"] = json!(problems);
-        }
-        self.json_line(&json!({"error": object}));
+        self.json_line(&error_document(error));
     }
 
     pub fn warning(self, message: &str) {
         eprint_line(&format!("warning: {message}"));
     }
+}
+
+/// The JSON form of an error.
+pub fn error_document(error: &Error) -> Value {
+    let mut object = json!({"code": error.code(), "message": error.to_string()});
+    if let Error::NotReady(problems) = error {
+        object["problems"] = json!(problems);
+    }
+    json!({"error": object})
 }
 
 /// Unlike `print!`, survives a reader that has gone away: an ingest must carry

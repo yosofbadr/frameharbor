@@ -10,11 +10,21 @@ use crate::output::Output;
 use crate::text::{Colour, Style, Table, files, printable, tally};
 
 pub fn run(output: Output, source: &Path, args: PlanArgs, with_files: bool) -> Result<()> {
-    let options = args.resolve(&Store::from_env()?.config()?)?;
-    let plan = make_plan(source, &options, &CancelToken::new())?;
-    let summary = plan.summary(with_files);
+    let store = Store::from_env()?;
+    let summary = summary(&store, source, args, with_files, &CancelToken::new())?;
     output.document(&summary, |style| plan_text(&summary, style));
     Ok(())
+}
+
+pub fn summary(
+    store: &Store,
+    source: &Path,
+    args: PlanArgs,
+    with_files: bool,
+    cancel: &CancelToken,
+) -> Result<PlanSummary> {
+    let options = args.resolve(&store.config()?)?;
+    Ok(make_plan(source, &options, cancel)?.summary(with_files))
 }
 
 fn plan_text(plan: &PlanSummary, style: Style) -> String {

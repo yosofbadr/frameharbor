@@ -14,12 +14,16 @@ pub fn history(output: Output, limit: Option<usize>) -> Result<()> {
 }
 
 pub fn show(output: Output, job: &str) -> Result<()> {
+    let report = find(&Store::from_env()?, job)?;
+    output.document(&report, |style| report_text(&report, style));
+    Ok(())
+}
+
+pub fn find(store: &Store, job: &str) -> Result<Report> {
     let id: JobId = job
         .parse()
         .map_err(|_| Error::ReportNotFound(job.to_owned()))?;
-    let report = Store::from_env()?.report(&id)?;
-    output.document(&report, |style| report_text(&report, style));
-    Ok(())
+    store.report(&id)
 }
 
 /// What an ingest did, as the last lines of `ingest` and the first of `show`.

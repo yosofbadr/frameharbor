@@ -1,5 +1,5 @@
 use frameharbor_core::{Error, JobId, JobList, Result, Store};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use crate::output::Output;
 use crate::text::{Style, Table, duration, printable};
@@ -11,12 +11,18 @@ pub fn status(output: Output) -> Result<()> {
 }
 
 pub fn cancel(output: Output, job: &str) -> Result<()> {
+    let document = request_cancel(&Store::from_env()?, job)?;
+    output.document(&document, |_| format!("Cancelling {job}.\n"));
+    Ok(())
+}
+
+/// Asks a job to stop. It ends a moment later, so there is nothing to report.
+pub fn request_cancel(store: &Store, job: &str) -> Result<Value> {
     let id: JobId = job
         .parse()
         .map_err(|_| Error::JobNotFound(job.to_owned()))?;
-    Store::from_env()?.cancel_job(&id)?;
-    output.document(&json!({}), |_| format!("Cancelling {id}.\n"));
-    Ok(())
+    store.cancel_job(&id)?;
+    Ok(json!({}))
 }
 
 fn job_table(list: &JobList, style: Style) -> String {

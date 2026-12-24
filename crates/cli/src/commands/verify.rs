@@ -13,10 +13,7 @@ use crate::output::{Output, print};
 use crate::text::{Colour, Style, duration, files, printable, speed};
 
 pub fn run(output: Output, target: PathBuf) -> Result<ExitCode> {
-    let target = match target.to_str().and_then(|text| text.parse::<JobId>().ok()) {
-        Some(id) if !target.exists() => VerifyTarget::Job(id),
-        _ => VerifyTarget::Folder(target),
-    };
+    let target = parse_target(target);
     let cancel = cancel_on_signal()?;
     let mut live = LiveLine::new(output.style);
     let result = verify(&Store::from_env()?, &target, &cancel, &mut |event| {
@@ -47,6 +44,14 @@ pub fn run(output: Output, target: PathBuf) -> Result<ExitCode> {
     } else {
         ExitCode::from(FAILURE)
     })
+}
+
+/// Takes a job id for a job, unless there is a folder with that name.
+pub fn parse_target(target: PathBuf) -> VerifyTarget {
+    match target.to_str().and_then(|text| text.parse::<JobId>().ok()) {
+        Some(id) if !target.exists() => VerifyTarget::Job(id),
+        _ => VerifyTarget::Folder(target),
+    }
 }
 
 fn frame(progress: &VerifyProgress) -> Frame<'_> {

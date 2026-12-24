@@ -66,3 +66,8 @@ icon:
 mhl:
     cargo build -p frameharbor-cli
     scripts/check-mhl.sh target/debug/frameharbor
+
+# Calls our MCP server with the MCP Inspector. Needs npx and the network.
+mcp *args="--method tools/list --strict":
+    cargo build -p frameharbor-cli
+    npx -y @modelcontextprotocol/inspector@2.20.0 --cli target/debug/frameharbor mcp {{args}}

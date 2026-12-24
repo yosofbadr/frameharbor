@@ -3,6 +3,7 @@
 mod args;
 mod commands;
 mod live;
+mod mcp;
 mod output;
 mod text;
 
@@ -51,6 +52,7 @@ fn run(command: Command, output: Output) -> frameharbor_core::Result<ExitCode> {
         Command::Verify { target } => return commands::verify::run(output, target),
         Command::Config(command) => commands::config::run(output, command)?,
         Command::Layouts { check } => commands::layouts::run(output, check.as_deref()),
+        Command::Mcp => mcp::serve(),
         Command::Version => commands::version(output),
     }
     Ok(ExitCode::SUCCESS)

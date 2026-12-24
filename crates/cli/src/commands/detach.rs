@@ -1,36 +1,35 @@
 use std::env;
 use std::io;
 use std::os::unix::process::CommandExt;
-use std::path::{self, Path};
+use std::path;
 use std::process::{Child, Command, Stdio};
-use std::thread::sleep;
+use std::thread::{self, sleep};
 use std::time::Duration;
 
-use frameharbor_core::{CancelToken, IngestOptions, Kind, PlanOptions, Result, Store, plan};
-use serde_json::json;
+use frameharbor_core::{CancelToken, IngestOptions, JobId, Kind, PlanOptions, Result, Store, plan};
+use serde::Serialize;
 
+use super::ingest::Request;
 use super::io_error;
-use crate::output::Output;
 
 const START_POLL: Duration = Duration::from_millis(10);
 
-pub struct Request<'a> {
-    pub source: &'a Path,
-    pub plan: &'a PlanOptions,
-    pub options: &'a IngestOptions,
-    pub notify: bool,
+/// The document `frameharbor ingest --detach --json` prints.
+#[derive(Serialize)]
+pub struct Started {
+    pub job_id: JobId,
 }
 
-/// Starts the ingest in a process of its own and prints its job id.
+/// Starts the ingest in a process of its own.
 ///
 /// Problems that can be known in advance are reported here, because nobody
 /// sees what the background process prints.
-pub fn start(output: Output, store: &Store, request: &Request<'_>) -> Result<()> {
+pub fn start(store: &Store, request: &Request, cancel: &CancelToken) -> Result<Started> {
     let quick = PlanOptions {
         rehash_existing: false,
         ..request.plan.clone()
     };
-    let plan = plan(request.source, &quick, &CancelToken::new())?;
+    let plan = plan(&request.source, &quick, cancel)?;
     plan.ensure_ready()?;
     store.ensure_idle(&plan.source)?;
 
@@ -38,17 +37,20 @@ pub fn start(output: Output, store: &Store, request: &Request<'_>) -> Result<()>
     let mut child = command(store, request)
         .and_then(|mut command| command.spawn())
         .map_err(failed)?;
-    if !wait_until_registered(store, request.options, &mut child).map_err(failed)? {
+    if !wait_until_registered(store, &request.options, &mut child).map_err(failed)? {
         // Another ingest of the same source may have started in the meantime.
         store.ensure_idle(&plan.source)?;
         return Err(failed(io::Error::other("it ended before copying anything")));
     }
-    let id = &request.options.job_id;
-    output.document(&json!({"job_id": id}), |_| format!("{id}\n"));
-    Ok(())
+    // The MCP server outlives its ingests, and a process that ended stays
+    // around until its parent asks for its exit code.
+    thread::spawn(move || child.wait());
+    Ok(Started {
+        job_id: request.options.job_id.clone(),
+    })
 }
 
-fn command(store: &Store, request: &Request<'_>) -> io::Result<Command> {
+fn command(store: &Store, request: &Request) -> io::Result<Command> {
     let Request {
         source,
         plan,

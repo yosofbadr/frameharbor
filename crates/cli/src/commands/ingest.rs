@@ -1,13 +1,15 @@
+use std::path::PathBuf;
 use std::process::ExitCode;
 
 use frameharbor_core::{
-    CopyStatus, IngestEvent, IngestOptions, JobId, Outcome, Phase, Progress, Report, Result, Store,
-    human_size, ingest,
+    CancelToken, CopyStatus, IngestEvent, IngestOptions, JobId, Outcome, Phase, PlanOptions,
+    Progress, Report, Result, Store, human_size, ingest,
 };
 
 use super::browse::source_title;
+use super::detach::{self, Started};
 use super::reports::outcome_text;
-use super::{cancel_on_signal, detach, notify};
+use super::{cancel_on_signal, notify};
 use crate::args::IngestArgs;
 use crate::live::{Frame, LiveLine};
 use crate::output::{Output, print};
@@ -16,43 +18,62 @@ use crate::{CANCELLED, FAILURE};
 
 pub fn run(output: Output, args: IngestArgs) -> Result<ExitCode> {
     let store = Store::from_env()?;
-    let config = store.config()?;
-    let plan = args.plan.resolve(&config)?;
-    let options = IngestOptions {
-        job_id: args.job_id.unwrap_or_else(JobId::generate),
-        eject: args.eject.unwrap_or(config.eject),
-        mhl: config.mhl && !args.no_mhl,
-        ..IngestOptions::default()
-    };
     if args.detach {
-        let request = detach::Request {
-            source: &args.source,
-            plan: &plan,
-            options: &options,
-            notify: args.notify,
-        };
-        detach::start(output, &store, &request)?;
+        let started = start(&store, args, &CancelToken::new())?;
+        output.document(&started, |_| format!("{}\n", started.job_id));
         return Ok(ExitCode::SUCCESS);
     }
 
+    let Request {
+        source,
+        plan,
+        options,
+        notify,
+    } = Request::new(&store, args)?;
     let cancel = cancel_on_signal()?;
     let mut screen = Screen::new(output);
-    let result = ingest(
-        &store,
-        &args.source,
-        &plan,
-        &options,
-        &cancel,
-        &mut |event| screen.show(event),
-    );
-    if args.notify {
-        notify::job_ended(&args.source, &result);
+    let result = ingest(&store, &source, &plan, &options, &cancel, &mut |event| {
+        screen.show(event)
+    });
+    if notify {
+        notify::job_ended(&source, &result);
     }
     let report = result?;
     if options.eject && report.summary.outcome == Outcome::Verified && !report.summary.ejected {
         output.warning(&format!("{} was not ejected.", report.summary.source.name));
     }
     Ok(exit_code(&report))
+}
+
+/// Starts an ingest in the background, whether or not `args` ask for that.
+pub fn start(store: &Store, args: IngestArgs, cancel: &CancelToken) -> Result<Started> {
+    detach::start(store, &Request::new(store, args)?, cancel)
+}
+
+/// An ingest to run, with everything that was not given filled in from the
+/// config.
+pub(super) struct Request {
+    pub source: PathBuf,
+    pub plan: PlanOptions,
+    pub options: IngestOptions,
+    pub notify: bool,
+}
+
+impl Request {
+    fn new(store: &Store, args: IngestArgs) -> Result<Self> {
+        let config = store.config()?;
+        Ok(Self {
+            source: args.source,
+            plan: args.plan.resolve(&config)?,
+            options: IngestOptions {
+                job_id: args.job_id.unwrap_or_else(JobId::generate),
+                eject: args.eject.unwrap_or(config.eject),
+                mhl: config.mhl && !args.no_mhl,
+                ..IngestOptions::default()
+            },
+            notify: args.notify,
+        })
+    }
 }
 
 fn exit_code(report: &Report) -> ExitCode {
