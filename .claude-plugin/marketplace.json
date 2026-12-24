@@ -1,0 +1,14 @@
+{
+  "name": "frameharbor",
+  "description": "FrameHarbor for coding agents",
+  "owner": {
+    "name": "Yosof Badr"
+  },
+  "plugins": [
+    {
+      "name": "frameharbor",
+      "source": "./",
+      "description": "Offload camera cards with FrameHarbor: copy to one or more drives, verify every copy, keep a report."
+    }
+  ]
+}
