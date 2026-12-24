@@ -7,7 +7,7 @@ import { ReportDetail } from "./components/report-detail";
 import { ReportFiles } from "./components/report-files";
 import { WithCli } from "./components/with-cli";
 import { reportUrl, useAppInstalled } from "./lib/app";
-import { formatBytes, formatCount, oneLine, placeName } from "./lib/format";
+import { formatCount, formatDateTime, oneLine, placeName } from "./lib/format";
 import { groupByDay } from "./lib/history";
 import { OUTCOMES, summaryText } from "./lib/outcomes";
 import { useVerify } from "./lib/use-verify";
@@ -46,11 +46,7 @@ function HistoryList({ cli }: { cli: Cli }) {
         icon={{ source: icon, tintColor: color }}
         title={oneLine(report.name ?? report.source.name)}
         keywords={[label, report.source.name, ...(report.source.camera?.split(" ") ?? [])]}
-        accessories={[
-          { text: `${report.totals.files.toLocaleString("en-US")} · ${formatBytes(report.totals.bytes)}` },
-          { date: report.finished_at },
-          { tag: { value: label, color } },
-        ]}
+        accessories={[{ date: report.finished_at, tooltip: `${label}, ${formatDateTime(report.finished_at)}` }]}
         detail={<ReportDetail report={report} presets={presets} />}
         actions={
           <ActionPanel>

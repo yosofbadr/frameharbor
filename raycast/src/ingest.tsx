@@ -143,7 +143,7 @@ function IngestList({ cli, initialPath }: { cli: Cli; initialPath?: string }) {
       id={source.path}
       icon={job ? getProgressIcon(job.progress.fraction, Color.Blue) : sourceIcon(source)}
       title={oneLine(source.name) || source.path}
-      subtitle={source.camera ? oneLine(source.camera) : undefined}
+      keywords={source.camera?.split(" ")}
       accessories={job ? progressParts(job).map((text) => ({ text })) : sourceAccessories(source)}
       detail={
         job ? (
@@ -258,7 +258,6 @@ function sourceAccessories({ total_bytes, last_ingest }: Source): List.Item.Acce
     const { label, icon, color } = OUTCOMES[last_ingest.outcome];
     accessories.push({
       icon: { source: icon, tintColor: color },
-      date: last_ingest.finished_at,
       tooltip: `Last ingest: ${label.toLowerCase()}, ${formatDateTime(last_ingest.finished_at)}`,
     });
   }
