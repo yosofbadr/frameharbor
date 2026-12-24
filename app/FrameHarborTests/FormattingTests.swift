@@ -56,6 +56,17 @@ struct FormattingTests {
         #expect(report.headline == "12 files already there")
     }
 
+    @Test func tilesNameWhatTheyHold() {
+        func item(_ path: String, _ kind: MediaKind, pair: Bool = false) -> MediaItem {
+            MediaItem(path: path, name: "", kind: kind, bytes: 0, captured: .now, files: [path], isRawPair: pair)
+        }
+        #expect(item("DCIM/IMG_0001.JPG", .photo, pair: true).format == "RAW + JPEG")
+        #expect(item("DCIM/IMG_0001.HEIC", .photo).format == "HEIC")
+        #expect(item("DCIM/IMG_0002.CR3", .raw).format == "RAW")
+        #expect(item("DCIM/MVI_0003.MP4", .video).format == "Video")
+        #expect(item("CLIP/C0001M01.XML", .sidecar).format == "XML")
+    }
+
     @Test func layoutProblemReadsAsASentence() {
         var check = LayoutCheck(template: "{camera", valid: false, error: "unmatched brace in `{camera`")
         #expect(check.problem == "Unmatched brace in “{camera”.")

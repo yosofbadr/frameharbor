@@ -11,7 +11,7 @@ struct FrameHarborApp: App {
                 .environment(delegate.model)
                 .frame(minWidth: 900, minHeight: 520)
         }
-        .defaultSize(width: 1180, height: 740)
+        .defaultSize(width: 1240, height: 800)
         .commands { AppCommands(model: delegate.model) }
         .handlesExternalEvents(matching: ["*"])
 

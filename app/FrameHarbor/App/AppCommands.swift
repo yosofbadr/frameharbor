@@ -3,6 +3,8 @@ import SwiftUI
 struct AppCommands: Commands {
     let model: AppModel
     @AppStorage(PreferenceKey.showsInspector) private var showsInspector = true
+    @AppStorage(PreferenceKey.showsReportDetails) private var showsReportDetails = true
+    @AppStorage(PreferenceKey.tileWidth) private var tileWidth = TileWidth.standard
 
     private var session: SourceSession? {
         if case .source(let path) = model.selection { model.sessions[path] } else { nil }
@@ -13,10 +15,28 @@ struct AppCommands: Commands {
         ToolbarCommands()
 
         CommandGroup(after: .sidebar) {
-            Button(showsInspector ? "Hide Ingest Options" : "Show Ingest Options", systemImage: "sidebar.trailing") {
-                showsInspector.toggle()
+            if case .report = model.selection {
+                Button(showsReportDetails ? "Hide Details" : "Show Details", systemImage: "sidebar.trailing") {
+                    showsReportDetails.toggle()
+                }
+                .keyboardShortcut("i", modifiers: [.command, .option])
+            } else {
+                Button(
+                    showsInspector ? "Hide Ingest Options" : "Show Ingest Options", systemImage: "sidebar.trailing"
+                ) {
+                    showsInspector.toggle()
+                }
+                .keyboardShortcut("i", modifiers: [.command, .option])
             }
-            .keyboardShortcut("i", modifiers: [.command, .option])
+            Divider()
+            Button("Larger Thumbnails", systemImage: "plus.magnifyingglass") {
+                tileWidth = TileWidth.scaled(tileWidth, by: 1.25)
+            }
+            .keyboardShortcut("+")
+            Button("Smaller Thumbnails", systemImage: "minus.magnifyingglass") {
+                tileWidth = TileWidth.scaled(tileWidth, by: 0.8)
+            }
+            .keyboardShortcut("-")
         }
 
         CommandGroup(replacing: .newItem) {
@@ -68,9 +88,11 @@ struct AddFolderButton: View {
     let model: AppModel
 
     var body: some View {
-        Button("Add Folder…", systemImage: "folder.badge.plus") {
-            if let folder = FolderPanel.choose(title: "Add Folder", prompt: "Add") { model.showSource(at: folder) }
-        }
-        .keyboardShortcut("o")
+        Button("Add Folder…", systemImage: "folder.badge.plus") { Self.chooseFolder(for: model) }
+            .keyboardShortcut("o")
+    }
+
+    static func chooseFolder(for model: AppModel) {
+        if let folder = FolderPanel.choose(title: "Add Folder", prompt: "Add") { model.showSource(at: folder) }
     }
 }

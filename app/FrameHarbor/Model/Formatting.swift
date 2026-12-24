@@ -149,6 +149,25 @@ extension MediaKind {
     }
 }
 
+extension MediaItem {
+    /// The second line of a tile: when the picture was taken and what it is.
+    var detail: String {
+        "\(captured.formatted(date: .omitted, time: .shortened)) · \(format)"
+    }
+
+    var format: String {
+        let type = (path as NSString).pathExtension.uppercased()
+        let photo = type == "JPG" ? "JPEG" : type
+        return switch kind {
+        case .raw: "RAW"
+        case .photo: isRawPair ? "RAW + \(photo)" : photo
+        case .video: "Video"
+        case .audio: "Audio"
+        case .sidecar, .other: type
+        }
+    }
+}
+
 extension LayoutCheck {
     /// The CLI words its reason as the end of a sentence, with code in backticks.
     var problem: String? {

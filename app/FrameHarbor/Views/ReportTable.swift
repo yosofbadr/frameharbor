@@ -61,7 +61,7 @@ struct ReportTable: NSViewRepresentable {
             case .kind: (50, 60, 90)
             case .size: (60, 70, 100)
             case .status: (100, 120, 400)
-            case .destination: (160, 360, .greatestFiniteMagnitude)
+            case .destination: (160, 160, .greatestFiniteMagnitude)
             }
         }
 

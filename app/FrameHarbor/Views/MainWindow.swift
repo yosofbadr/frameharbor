@@ -12,7 +12,7 @@ struct MainWindow: View {
             case .ready:
                 NavigationSplitView {
                     Sidebar()
-                        .navigationSplitViewColumnWidth(min: 200, ideal: 230, max: 320)
+                        .navigationSplitViewColumnWidth(min: 190, ideal: 220, max: 300)
                 } detail: {
                     detail
                 }

@@ -55,7 +55,9 @@ private struct IngestSettings: View {
     var body: some View {
         @Bindable var model = model
         Form {
-            DestinationSection(destinations: $options.destinations)
+            Section("Destinations") {
+                DestinationList(destinations: $options.destinations)
+            }
             Section("Folders") {
                 LayoutPicker(layout: $options.layout)
             }

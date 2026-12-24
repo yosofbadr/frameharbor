@@ -2,6 +2,7 @@ import SwiftUI
 
 struct ReportDetail: View {
     let report: ReportModel
+    @AppStorage(PreferenceKey.showsReportDetails) private var showsDetails = true
     @State private var selection: ReportRow.ID?
 
     var body: some View {
@@ -18,25 +19,28 @@ struct ReportDetail: View {
                     Text(error.message)
                 }
             case .loaded(let summary):
-                VStack(spacing: 0) {
-                    ReportHeader(summary: summary, report: report)
-                        .padding(.horizontal, 20)
-                        .padding(.vertical, 16)
-                    Divider()
-                    table
-                }
-                .searchable(text: $model.query.search, prompt: "Search files")
-                .toolbar { toolbar(summary) }
+                table
+                    .searchable(text: $model.query.search, prompt: "Search files")
+                    .inspector(isPresented: $showsDetails) {
+                        ReportFacts(summary: summary, report: report)
+                            .inspectorColumnWidth(min: 250, ideal: 290, max: 400)
+                    }
+                    .toolbar { toolbar(summary) }
             }
         }
         .navigationTitle(title)
-        .toolbar(removing: .title)
+        .navigationSubtitle(subtitle)
         .task { await report.load() }
         .task(id: report.query) { await report.arrange() }
     }
 
     private var title: String {
         if case .loaded(let summary) = report.state { summary.name ?? summary.source.name } else { "Report" }
+    }
+
+    private var subtitle: String {
+        guard case .loaded(let summary) = report.state else { return "" }
+        return "\(summary.headline) · \(summary.startedAt.formatted(date: .abbreviated, time: .shortened))"
     }
 
     private var table: some View {
@@ -77,6 +81,11 @@ struct ReportDetail: View {
                 .disabled(report.isVerifying || summary.outcome == .failed)
                 .help("Read every copied file again and compare it with the report")
         }
+        ToolbarSpacer(.fixed)
+        ToolbarItem {
+            Button("Details", systemImage: "sidebar.trailing") { showsDetails.toggle() }
+                .help(showsDetails ? "Hide details" : "Show details")
+        }
     }
 
     private func row(_ id: ReportRow.ID?) -> ReportRow? {
@@ -88,115 +97,74 @@ struct ReportDetail: View {
     }
 }
 
-private struct ReportHeader: View {
+/// The inspector of a report: how the ingest went and where the copies are.
+private struct ReportFacts: View {
     let summary: Report
     let report: ReportModel
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            HStack(spacing: 12) {
-                OutcomeSymbol(outcome: summary.outcome)
-                    .font(.system(size: 36))
-                    .frame(width: 48)
-                VStack(alignment: .leading, spacing: 2) {
+        InspectorPage {
+            VStack(alignment: .leading, spacing: 8) {
+                Label {
                     Text(summary.headline)
-                        .font(.title2.weight(.semibold))
-                    Text(subtitle)
-                        .foregroundStyle(.secondary)
+                        .font(.title3.weight(.semibold))
+                } icon: {
+                    OutcomeSymbol(outcome: summary.outcome)
+                        .font(.title2)
                 }
-                .lineLimit(1)
+                Text(summary.detail)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                if let note = summary.addedFilesNote { ProblemLabel(message: note) }
             }
-            if let error = summary.error { ProblemLabel(message: error) }
-            facts
-            if let note = summary.addedFilesNote {
-                ProblemLabel(message: note)
-                    .padding(.leading, 60)
-            }
+            .monospacedDigit()
+
             if let verification = report.verification {
-                VerificationStatus(verification: verification, cancel: report.cancelVerification)
-                    .padding(.leading, 60)
+                DetailSection("Verified again") {
+                    VerificationStatus(verification: verification, cancel: report.cancelVerification)
+                }
             }
-        }
-        // The window derives its minimum height from the narrowest layout, where
-        // wrapped messages would be taller than the screen.
-        .frame(minWidth: 480, maxWidth: .infinity, alignment: .leading)
-        .monospacedDigit()
-    }
 
-    private var subtitle: String {
-        [
-            summary.name, summary.source.name, summary.source.camera,
-            summary.startedAt.formatted(date: .abbreviated, time: .shortened),
-        ].compactMap(\.self).joined(separator: " · ")
-    }
+            FactGrid {
+                if let name = summary.name { Fact("Name", name) }
+                Fact("Source", summary.source.name)
+                if let camera = summary.source.camera { Fact("Camera", camera) }
+                Fact("Started", summary.startedAt.formatted(date: .abbreviated, time: .shortened))
+                Fact("Took", time)
+                if let speed = summary.bytesPerSec { Fact("Speed", speed.transferSpeed) }
+            }
 
-    private var facts: some View {
-        Grid(alignment: .leadingFirstTextBaseline, horizontalSpacing: 10, verticalSpacing: 4) {
-            ForEach(summary.destinations, id: \.path) { destination in
-                row(destination.path == summary.destinations.first?.path ? "Copied to" : "") {
-                    HStack(spacing: 8) {
-                        value(destination.path)
-                        if !destination.manifests.isEmpty { ManifestLink(manifests: destination.manifests) }
+            DetailSection("Files") {
+                FactGrid {
+                    Fact("On the source", "\(summary.totals.files.formatted()), \(summary.totals.bytes.fileSize)")
+                    Fact("Verified", summary.totals.verified.formatted())
+                    Fact("Already there", summary.totals.existing.formatted())
+                    if summary.totals.failed > 0 { Fact("Failed", summary.totals.failed.formatted()) }
+                }
+            }
+
+            DetailSection("Copied to") {
+                ForEach(summary.destinations, id: \.path) { destination in
+                    VStack(alignment: .leading, spacing: 4) {
+                        DestinationLink(path: destination.path)
+                        if !destination.manifests.isEmpty {
+                            Button("Show ASC MHL Manifest") { Finder.reveal(destination.manifests) }
+                                .buttonStyle(.link)
+                                .font(.callout)
+                                .padding(.leading, 36)
+                        }
+                        if let error = destination.mhlError {
+                            ProblemLabel(message: "The ASC MHL manifest was not written. \(error)")
+                        }
                     }
                 }
-                if let error = destination.mhlError {
-                    row("") { ProblemLabel(message: "The ASC MHL manifest was not written. \(error)") }
-                }
             }
-            row("Files") { value(files) }
-            row("Time") { value(time) }
         }
-        .font(.callout)
-        .padding(.leading, 60)
-    }
-
-    private func row(_ name: String, @ViewBuilder content: () -> some View) -> some View {
-        GridRow {
-            Text(name)
-                .foregroundStyle(.secondary)
-                .gridColumnAlignment(.trailing)
-            content()
-        }
-    }
-
-    private func value(_ text: String) -> some View {
-        Text(text)
-            .lineLimit(1)
-            .truncationMode(.middle)
-            .textSelection(.enabled)
-    }
-
-    private var files: String {
-        let totals = summary.totals
-        var parts = ["\(totals.files.formatted()) on the source, \(totals.bytes.fileSize)"]
-        if totals.verified > 0 { parts.append("\(totals.verified.formatted()) verified") }
-        if totals.existing > 0 { parts.append("\(totals.existing.formatted()) already there") }
-        if totals.failed > 0 { parts.append("\(totals.failed.formatted()) failed") }
-        return parts.joined(separator: " · ")
     }
 
     private var time: String {
         let elapsed = summary.durationSecs.elapsedTime
-        return [elapsed.prefix(1).uppercased() + elapsed.dropFirst(), summary.bytesPerSec?.transferSpeed]
-            .compactMap(\.self).joined(separator: " · ")
-    }
-}
-
-private struct ManifestLink: View {
-    let manifests: [URL]
-
-    var body: some View {
-        HStack(spacing: 4) {
-            Text("ASC MHL written")
-                .foregroundStyle(.secondary)
-            Button("Show Manifest in Finder", systemImage: "magnifyingglass.circle.fill") {
-                Finder.reveal(manifests)
-            }
-            .labelStyle(.iconOnly)
-            .buttonStyle(.borderless)
-            .help("Show the ASC MHL manifest in Finder")
-        }
-        .fixedSize()
+        return elapsed.prefix(1).uppercased() + elapsed.dropFirst()
     }
 }
 
@@ -222,12 +190,13 @@ private struct VerificationStatus: View {
             }
         case .finished(let result):
             Label {
-                HStack(spacing: 8) {
+                VStack(alignment: .leading, spacing: 2) {
                     Text(result.headline)
                         .fontWeight(.medium)
                     if let detail = result.detail {
                         Text(detail)
                             .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 }
             } icon: {

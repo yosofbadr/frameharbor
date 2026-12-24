@@ -1,39 +1,50 @@
 import SwiftUI
 
+/// The inspector of a source: where its files go, and what an ingest would do.
 struct IngestOptionsForm: View {
     @Environment(AppModel.self) private var model
     let session: SourceSession
 
     var body: some View {
         @Bindable var session = session
-        Form {
-            DestinationSection(destinations: $session.options.destinations, plan: session.plan)
+        InspectorPage {
+            DetailSection("Destinations") {
+                DestinationList(destinations: $session.options.destinations, plan: session.plan)
+            }
 
-            Section("Folders") {
+            DetailSection("Folders") {
                 LayoutPicker(layout: $session.options.layout)
+                    .labelsHidden()
                 if session.options.usesName(in: model.catalog) {
-                    TextField("Shoot name", text: $session.options.name, prompt: Text("Optional"))
+                    TextField("Shoot name", text: $session.options.name)
                 }
             }
 
             if session.source.isVolume {
-                Section {
-                    Toggle("Eject when verified", isOn: $session.options.eject)
-                }
+                Toggle("Eject when verified", isOn: $session.options.eject)
             }
 
             if !session.options.destinations.isEmpty, !session.hasInvalidLayout {
                 PlanSection(session: session)
             }
 
-            if !session.hasInvalidLayout, session.options.differs(from: model.defaultOptions) {
-                Section {
-                    Button("Save as Defaults") { model.saveDefaults(session.options) }
-                        .help("Use these options for every new card")
+            if case .loaded(let contents) = session.contents {
+                DetailSection("Storage") {
+                    CapacityBar(source: session.source, scan: contents.summary)
                 }
             }
+
+            if let lastIngest = session.source.lastIngest {
+                DetailSection("Last ingest") {
+                    LastIngestLink(lastIngest: lastIngest)
+                }
+            }
+
+            if !session.hasInvalidLayout, session.options.differs(from: model.defaultOptions) {
+                Button("Save as Defaults") { model.saveDefaults(session.options) }
+                    .help("Use these options for every new card")
+            }
         }
-        .formStyle(.grouped)
         .scrollEdgeEffectStyle(.hard, for: .bottom)
         .safeAreaBar(edge: .bottom) { startButton }
     }
@@ -58,8 +69,7 @@ struct IngestOptionsForm: View {
             .controlSize(.large)
             .disabled(session.blocker != nil)
         }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 12)
+        .padding(16)
     }
 
     private var startTitle: String {
@@ -72,31 +82,35 @@ private struct PlanSection: View {
     let session: SourceSession
 
     var body: some View {
-        Section {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 6) {
+                Text("Summary")
+                    .font(.headline)
+                if session.isPlanning, session.plan != nil {
+                    ProgressView()
+                        .controlSize(.mini)
+                }
+            }
             if let summary = session.planSummary, let plan = session.plan {
-                LabeledContent("New files") { figure(summary.newFiles.formatted()) }
-                LabeledContent("Already there") { figure(summary.existingFiles.formatted()) }
-                LabeledContent("To copy") { figure(summary.bytesToCopy.fileSize) }
-                ForEach(summary.breakdown, id: \.path) { destination in
-                    LabeledContent(Volume.name(of: destination.path)) {
-                        figure("\(destination.copy.files.formatted()) new, \(destination.copy.bytes.fileSize)")
+                FactGrid {
+                    Fact("New files") { figure(summary.newFiles.formatted()) }
+                    Fact("Already there") { figure(summary.existingFiles.formatted()) }
+                    Fact("To copy") { figure(summary.bytesToCopy.fileSize) }
+                    ForEach(summary.breakdown, id: \.path) { destination in
+                        Fact(Volume.name(of: destination.path)) {
+                            figure("\(destination.copy.files.formatted()) new, \(destination.copy.bytes.fileSize)")
+                        }
                     }
-                    .font(.callout)
-                    .foregroundStyle(.secondary)
                 }
                 ForEach(plan.generalProblems, id: \.self) { ProblemLabel(message: $0.message) }
             } else if let error = session.planError {
                 ProblemLabel(message: error.message)
             } else {
-                LabeledContent("Checking the destination") { ProgressView().controlSize(.small) }
-            }
-        } header: {
-            HStack {
-                Text("Summary")
-                Spacer()
-                if session.isPlanning, session.plan != nil {
+                HStack(spacing: 6) {
                     ProgressView()
-                        .controlSize(.mini)
+                        .controlSize(.small)
+                    Text("Checking the destination")
+                        .foregroundStyle(.secondary)
                 }
             }
         }
@@ -104,7 +118,6 @@ private struct PlanSection: View {
 
     private func figure(_ text: String) -> some View {
         Text(text)
-            .monospacedDigit()
             .contentTransition(.numericText())
             .animation(.default, value: text)
     }

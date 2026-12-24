@@ -5,27 +5,23 @@ struct RunInspector: View {
     let run: IngestRun
 
     var body: some View {
-        Form {
-            Section("Copying to") {
+        InspectorPage {
+            DetailSection("Copying to") {
                 ForEach(run.destinations, id: \.self) { DestinationLink(path: $0) }
             }
-            Section("Files") {
-                LabeledContent("Verified") { figure(run.verifiedFiles) }
-                LabeledContent("Already there") { figure(run.existingFiles) }
-                LabeledContent("Failed") { figure(run.failures.count) }
+            DetailSection("Files") {
+                FactGrid {
+                    Fact("Verified", run.verifiedFiles.formatted())
+                    Fact("Already there", run.existingFiles.formatted())
+                    Fact("Failed", run.failures.count.formatted())
+                }
             }
             if !run.failures.isEmpty {
-                Section("Problems") {
+                DetailSection("Problems") {
                     ForEach(run.failures) { FailureRow(path: $0.path, error: $0.error) }
                 }
             }
         }
-        .formStyle(.grouped)
-    }
-
-    private func figure(_ count: Int) -> some View {
-        Text(count.formatted())
-            .monospacedDigit()
     }
 }
 
@@ -42,7 +38,7 @@ struct DestinationLink: View {
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 1) {
                 Text(URL(filePath: path).lastPathComponent)
-                Text(detail ?? path)
+                Text(place)
                     .font(.callout)
                     .foregroundStyle(.secondary)
                     .truncationMode(.middle)
@@ -57,6 +53,12 @@ struct DestinationLink: View {
             .help("Show in Finder")
         }
         .help(path)
+    }
+
+    /// The disk the folder is on, since two destinations often share a folder name.
+    private var place: String {
+        let place = path.hasPrefix("/Volumes/") ? Volume.name(of: path) : (path as NSString).abbreviatingWithTildeInPath
+        return [place, detail].compactMap(\.self).joined(separator: " · ")
     }
 }
 

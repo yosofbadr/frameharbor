@@ -7,31 +7,36 @@ struct JobDetail: View {
     @State private var isCancelling = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            IngestProgressView(
-                source: job.source, progress: job.progress, bytesPerSecond: job.progress?.bytesPerSec,
-                isCancelling: isCancelling
-            ) {
-                isCancelling = true
-                model.cancel(job)
-            }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 16)
-            Divider()
-            Form {
-                Section("Copying to") {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                IngestProgressView(
+                    source: job.source, progress: job.progress, bytesPerSecond: job.progress?.bytesPerSec,
+                    isCancelling: isCancelling
+                ) {
+                    isCancelling = true
+                    model.cancel(job)
+                }
+                DetailSection("Copying to") {
                     ForEach(job.destinations, id: \.self) { DestinationLink(path: $0) }
                 }
-                Section {
-                    LabeledContent("Started", value: job.startedAt.formatted(date: .abbreviated, time: .shortened))
-                    LabeledContent("Source", value: job.source.path)
-                } footer: {
-                    Text("This ingest was started outside the app.")
+                DetailSection("Details") {
+                    FactGrid {
+                        Fact("Started", job.startedAt.formatted(date: .abbreviated, time: .shortened))
+                        Fact("Source") {
+                            Text(job.source.path)
+                                .truncationMode(.middle)
+                                .lineLimit(1)
+                                .textSelection(.enabled)
+                        }
+                    }
                 }
             }
-            .formStyle(.grouped)
+            .frame(maxWidth: 520, alignment: .leading)
+            .padding(24)
+            .frame(maxWidth: .infinity)
         }
+        .scrollBounceBehavior(.basedOnSize)
         .navigationTitle(job.source.name)
-        .toolbar(removing: .title)
+        .navigationSubtitle("Started outside the app")
     }
 }

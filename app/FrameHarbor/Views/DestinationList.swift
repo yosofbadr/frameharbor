@@ -1,27 +1,25 @@
 import SwiftUI
 
 /// The destination rows shared by the ingest options and the settings window.
-struct DestinationSection: View {
+struct DestinationList: View {
     @Binding var destinations: [String]
     var plan: Plan?
 
     var body: some View {
-        Section("Destinations") {
-            ForEach(Array(destinations.enumerated()), id: \.offset) { index, path in
-                DestinationRow(
-                    path: path, problems: plan?.problems(at: path) ?? [],
-                    change: { if let folder = choose(from: path) { destinations[index] = folder } },
-                    remove: { destinations.remove(at: index) })
+        ForEach(Array(destinations.enumerated()), id: \.offset) { index, path in
+            DestinationRow(
+                path: path, problems: plan?.problems(at: path) ?? [],
+                change: { if let folder = choose(from: path) { destinations[index] = folder } },
+                remove: { destinations.remove(at: index) })
+        }
+        if destinations.count < 2 {
+            Button(
+                destinations.isEmpty ? "Choose Destination…" : "Add Backup Destination…",
+                systemImage: "plus"
+            ) {
+                if let folder = choose(from: destinations.last) { destinations.append(folder) }
             }
-            if destinations.count < 2 {
-                Button(
-                    destinations.isEmpty ? "Choose Destination…" : "Add Backup Destination…",
-                    systemImage: "plus"
-                ) {
-                    if let folder = choose(from: destinations.last) { destinations.append(folder) }
-                }
-                .buttonStyle(.borderless)
-            }
+            .buttonStyle(.borderless)
         }
     }
 

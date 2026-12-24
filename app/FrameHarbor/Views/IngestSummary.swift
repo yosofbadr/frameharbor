@@ -7,33 +7,29 @@ struct IngestSummary: View {
     let session: SourceSession
     let run: IngestRun
     @State private var isDrawn = false
-    @State private var width: CGFloat = 0
 
     var body: some View {
-        Form {
-            Section {
-            } header: {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
                 result
-            }
-            if let report = run.report {
-                Section {
-                    ForEach(report.destinations, id: \.path) { destination in
-                        DestinationLink(path: destination.path, detail: Self.counts(destination))
+                if let report = run.report {
+                    DetailSection("Copied to") {
+                        ForEach(report.destinations, id: \.path) { destination in
+                            DestinationLink(path: destination.path, detail: Self.counts(destination))
+                        }
                     }
-                } header: {
-                    Text("Copied to").font(.headline).foregroundStyle(.primary)
+                }
+                if !run.failures.isEmpty {
+                    DetailSection("Problems") {
+                        ForEach(run.failures) { FailureRow(path: $0.path, error: $0.error) }
+                    }
                 }
             }
-            if !run.failures.isEmpty {
-                Section("Problems") {
-                    ForEach(run.failures) { FailureRow(path: $0.path, error: $0.error) }
-                }
-            }
+            .frame(maxWidth: 520, alignment: .leading)
+            .padding(24)
+            .frame(maxWidth: .infinity)
         }
-        .formStyle(.grouped)
         .scrollBounceBehavior(.basedOnSize)
-        .contentMargins(.horizontal, max(0, (width - 560) / 2), for: .scrollContent)
-        .onGeometryChange(for: CGFloat.self, of: \.size.width) { width = $0 }
         .safeAreaBar(edge: .bottom) { actions }
         .onAppear { isDrawn = true }
     }
@@ -61,7 +57,7 @@ struct IngestSummary: View {
         .monospacedDigit()
         .frame(maxWidth: .infinity)
         .padding(.top, 24)
-        .padding(.bottom, 20)
+        .padding(.bottom, 8)
     }
 
     private var actions: some View {

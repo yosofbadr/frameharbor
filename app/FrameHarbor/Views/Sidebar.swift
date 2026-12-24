@@ -35,6 +35,20 @@ struct Sidebar: View {
         .onDeleteCommand {
             if case .source(let path) = model.selection { model.removeFolder(path) }
         }
+        .scrollEdgeEffectStyle(.hard, for: .bottom)
+        .safeAreaBar(edge: .bottom, spacing: 0) {
+            HStack {
+                Button {
+                    AddFolderButton.chooseFolder(for: model)
+                } label: {
+                    Label("Add Folder", systemImage: "plus")
+                }
+                .buttonStyle(.borderless)
+                .help("Copy from a folder instead of a card")
+                Spacer()
+            }
+            .padding(12)
+        }
     }
 }
 
@@ -44,25 +58,14 @@ private struct SourceRow: View {
 
     var body: some View {
         let source = session.source
-        HStack {
-            Label {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(source.name)
-                    if let subtitle {
-                        Text(subtitle)
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                }
+        HStack(spacing: 6) {
+            Label(source.name, systemImage: source.symbolName)
                 .lineLimit(1)
-            } icon: {
-                Image(systemName: source.symbolName)
-            }
             Spacer(minLength: 0)
             accessory
         }
         .opacity(session.isMounted ? 1 : 0.5)
-        .help(source.path)
+        .help(help)
         .contextMenu {
             Button("Show in Finder", systemImage: "folder") { Finder.open(source.url) }
                 .disabled(!session.isMounted)
@@ -77,8 +80,9 @@ private struct SourceRow: View {
         }
     }
 
-    private var subtitle: String? {
-        session.isMounted ? session.source.camera : "Ejected"
+    private var help: String {
+        let state: String? = session.isMounted ? session.source.camera : "Ejected"
+        return [state, session.source.path].compactMap(\.self).joined(separator: "\n")
     }
 
     @ViewBuilder
@@ -91,13 +95,21 @@ private struct SourceRow: View {
         } else if model.ejecting.contains(session.id) {
             ProgressView()
                 .controlSize(.small)
-        } else if model.canEject(session.source) {
-            Button("Eject \(session.source.name)", systemImage: "eject.fill") { model.eject(session.source) }
-                .labelStyle(.iconOnly)
-                .buttonStyle(.borderless)
-                .foregroundStyle(.secondary)
-                .controlSize(.small)
-                .help("Eject \(session.source.name)")
+        } else {
+            if case .loaded(let contents) = session.contents {
+                Text(contents.summary.files, format: .number)
+                    .foregroundStyle(.tertiary)
+                    .monospacedDigit()
+                    .accessibilityLabel(contents.summary.files.counted("file"))
+            }
+            if model.canEject(session.source) {
+                Button("Eject \(session.source.name)", systemImage: "eject.fill") { model.eject(session.source) }
+                    .labelStyle(.iconOnly)
+                    .buttonStyle(.borderless)
+                    .foregroundStyle(.secondary)
+                    .controlSize(.small)
+                    .help("Eject \(session.source.name)")
+            }
         }
     }
 }
@@ -107,23 +119,15 @@ private struct JobRow: View {
 
     var body: some View {
         HStack {
-            Label {
-                VStack(alignment: .leading, spacing: 1) {
-                    Text(job.source.name)
-                    Text("Copying")
-                        .font(.subheadline)
-                        .foregroundStyle(.secondary)
-                }
+            Label(job.source.name, systemImage: "arrow.down.circle")
                 .lineLimit(1)
-            } icon: {
-                Image(systemName: "arrow.down.circle")
-            }
             Spacer(minLength: 0)
             ProgressView(value: job.progress?.fraction ?? 0)
                 .progressViewStyle(.circular)
                 .controlSize(.small)
                 .accessibilityLabel("Ingest progress")
         }
+        .help("Copying, started outside the app")
     }
 }
 
@@ -132,17 +136,13 @@ private struct ReportRowLabel: View {
 
     var body: some View {
         Label {
-            VStack(alignment: .leading, spacing: 1) {
-                Text(report.name ?? report.source.name)
-                Text(report.startedAt, format: .dateTime.day().month(.abbreviated).hour().minute())
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-            }
-            .lineLimit(1)
+            Text(report.name ?? report.source.name)
+                .lineLimit(1)
         } icon: {
             OutcomeSymbol(outcome: report.outcome)
         }
-        .help(report.headline)
+        .badge(Text(report.startedAt, format: .dateTime.day().month(.abbreviated)).foregroundStyle(.tertiary))
+        .help("\(report.headline), \(report.startedAt.formatted(date: .abbreviated, time: .shortened))")
         .accessibilityElement(children: .combine)
     }
 }

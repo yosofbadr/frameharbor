@@ -2,7 +2,6 @@ import AppKit
 
 final class MediaCell: NSCollectionViewItem {
     static let identifier = NSUserInterfaceItemIdentifier("MediaCell")
-    static let labelHeight = 24.0
 
     private(set) var media: MediaItem?
     private var root = ""
@@ -25,18 +24,18 @@ final class MediaCell: NSCollectionViewItem {
         didSet { cellView.isSelected = isSelected || highlightState == .forSelection }
     }
 
-    func show(_ media: MediaItem, root: String, status: FileStatus?, size: Double) {
+    func show(_ media: MediaItem, root: String, status: FileStatus?, tileWidth: Double) {
         self.media = media
         self.root = root
-        pixels = pixels(for: size)
+        pixels = pixels(for: tileWidth)
         cellView.show(media)
         cellView.status = status
         load()
     }
 
-    func update(status: FileStatus?, size: Double) {
+    func update(status: FileStatus?, tileWidth: Double) {
         cellView.status = status
-        let needed = pixels(for: size)
+        let needed = pixels(for: tileWidth)
         if needed != pixels {
             pixels = needed
             load()
@@ -60,10 +59,11 @@ final class MediaCell: NSCollectionViewItem {
         collectionView.window?.makeFirstResponder(collectionView)
     }
 
-    /// Two sizes cover the whole range of the slider, so dragging it does not
-    /// ask QuickLook for a new image at every step.
-    private func pixels(for size: Double) -> Int {
-        Int((size <= 150 ? 150 : 240) * (view.window?.backingScaleFactor ?? 2))
+    /// Two sizes cover the whole range of tile widths, so zooming does not ask
+    /// QuickLook for a new image at every step. A tile can grow to almost twice
+    /// its narrowest width before another column fits.
+    private func pixels(for tileWidth: Double) -> Int {
+        Int((tileWidth <= 200 ? 320 : 640) * (view.window?.backingScaleFactor ?? 2))
     }
 
     private func load() {
@@ -84,14 +84,22 @@ final class MediaCell: NSCollectionViewItem {
     }
 }
 
-/// Draws a thumbnail the way Finder's icon view does: the image, its name, and
-/// a selection that covers both.
+/// A tile: the picture cropped to one shape, then the name and a line about
+/// the file. A ring around the picture marks the selection.
 final class MediaCellView: NSView {
-    private let plate = CALayer()
+    /// Width over height of every picture, the shape of a camera's frame.
+    private static let aspect = 1.5
+    private static let captionHeight = 46.0
+
+    static func height(forWidth width: Double) -> Double {
+        (width / aspect).rounded() + captionHeight
+    }
+
     private let picture = CALayer()
+    private let ring = CALayer()
     private let placeholder = NSImageView()
-    private let label = NSTextField(labelWithString: "")
-    private let labelPlate = CALayer()
+    private let name = NSTextField(labelWithString: "")
+    private let detail = NSTextField(labelWithString: "")
     private let caption = BadgeLabel()
     private let statusBadge = NSImageView()
     private var kind = MediaKind.photo
@@ -101,14 +109,12 @@ final class MediaCellView: NSView {
             guard image !== oldValue else { return }
             picture.contents = image
             placeholder.isHidden = image != nil
-            needsLayout = true
         }
     }
 
     var duration: Duration? {
         didSet {
             guard kind == .video else { return }
-            caption.symbolName = "video.fill"
             caption.text = duration.map { $0.formatted(.time(pattern: .minuteSecond)) } ?? ""
             needsLayout = true
         }
@@ -138,23 +144,29 @@ final class MediaCellView: NSView {
         super.init(frame: .zero)
         wantsLayer = true
         layerContentsRedrawPolicy = .onSetNeedsDisplay
-        plate.cornerRadius = 8
-        plate.cornerCurve = .continuous
-        picture.cornerRadius = 3
+        picture.cornerRadius = 10
+        picture.cornerCurve = .continuous
         picture.masksToBounds = true
-        picture.contentsGravity = .resizeAspect
-        labelPlate.cornerRadius = 5
-        labelPlate.cornerCurve = .continuous
-        for part in [plate, picture, labelPlate] {
-            part.actions = ["position": NSNull(), "bounds": NSNull(), "contents": NSNull(), "backgroundColor": NSNull()]
+        picture.contentsGravity = .resizeAspectFill
+        picture.borderWidth = 1
+        ring.cornerRadius = 14.5
+        ring.cornerCurve = .continuous
+        ring.borderWidth = 3
+        for part in [picture, ring] {
+            part.actions = [
+                "position": NSNull(), "bounds": NSNull(), "contents": NSNull(), "backgroundColor": NSNull(),
+                "borderColor": NSNull(), "hidden": NSNull(),
+            ]
             layer?.addSublayer(part)
         }
-        label.font = .preferredFont(forTextStyle: .subheadline)
-        label.alignment = .center
-        label.lineBreakMode = .byTruncatingMiddle
+        name.font = .systemFont(ofSize: NSFont.systemFontSize, weight: .medium)
+        name.lineBreakMode = .byTruncatingMiddle
+        detail.font = .preferredFont(forTextStyle: .callout)
+        detail.textColor = .secondaryLabelColor
+        detail.lineBreakMode = .byTruncatingTail
         placeholder.symbolConfiguration = .init(textStyle: .title1)
         placeholder.contentTintColor = .tertiaryLabelColor
-        for subview in [placeholder, label, caption, statusBadge] { addSubview(subview) }
+        for subview in [placeholder, name, detail, caption, statusBadge] { addSubview(subview) }
         setAccessibilityElement(true)
         setAccessibilityRole(.image)
     }
@@ -170,9 +182,10 @@ final class MediaCellView: NSView {
         image = nil
         placeholder.isHidden = false
         placeholder.image = NSImage(systemSymbolName: media.kind.symbolName, accessibilityDescription: nil)
-        label.stringValue = media.name
+        name.stringValue = media.name
+        detail.stringValue = media.detail
         caption.symbolName = media.kind == .video ? "video.fill" : nil
-        caption.text = media.isRawPair ? "RAW+J" : media.kind == .raw ? "RAW" : ""
+        caption.text = ""
         toolTip = "\(media.name)\n\(media.captured.formatted(date: .abbreviated, time: .shortened))"
         updateAccessibility()
         needsLayout = true
@@ -180,34 +193,28 @@ final class MediaCellView: NSView {
 
     override func updateLayer() {
         let isActive = window?.isKeyWindow == true && window?.firstResponder is NSCollectionView
-        plate.backgroundColor = isSelected ? NSColor.quaternarySystemFill.cgColor : nil
-        labelPlate.backgroundColor = isSelected
-            ? (isActive ? NSColor.selectedContentBackgroundColor : .unemphasizedSelectedContentBackgroundColor).cgColor
-            : nil
-        label.textColor = isSelected && isActive ? .alternateSelectedControlTextColor : .labelColor
+        picture.backgroundColor = NSColor.quaternarySystemFill.cgColor
+        picture.borderColor = NSColor.separatorColor.cgColor
+        ring.isHidden = !isSelected
+        ring.borderColor = (isActive ? NSColor.controlAccentColor : .tertiaryLabelColor).cgColor
     }
 
     override func layout() {
         super.layout()
-        let area = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - MediaCell.labelHeight)
-        let inner = area.insetBy(dx: 6, dy: 6)
-        plate.frame = area
+        let frame = NSRect(x: 0, y: 0, width: bounds.width, height: bounds.height - Self.captionHeight)
         picture.contentsScale = window?.backingScaleFactor ?? 2
-        let shown = image.map { inner.fitting(CGSize(width: $0.width, height: $0.height)) }
-            ?? inner.fitting(CGSize(width: 3, height: 2))
-        picture.frame = shown
-        placeholder.frame = shown
+        picture.frame = frame
+        // The ring stands clear of the picture, as a selection does in Photos.
+        ring.frame = frame.insetBy(dx: -5.5, dy: -5.5)
+        placeholder.frame = frame
 
-        let labelWidth = min(label.intrinsicContentSize.width + 10, bounds.width)
-        label.frame = NSRect(x: 2, y: area.maxY + 4, width: bounds.width - 4, height: 16)
-        labelPlate.frame = NSRect(
-            x: (bounds.width - labelWidth) / 2, y: area.maxY + 3, width: labelWidth, height: 18)
+        name.frame = NSRect(x: 2, y: frame.maxY + 8, width: bounds.width - 4, height: 17)
+        detail.frame = NSRect(x: 2, y: frame.maxY + 26, width: bounds.width - 4, height: 16)
 
         let captionSize = caption.fittingSize
         caption.frame = NSRect(
-            x: min(shown.minX + 5, shown.midX - captionSize.width / 2), y: shown.maxY - captionSize.height - 5,
-            width: captionSize.width, height: captionSize.height)
-        statusBadge.frame = NSRect(x: shown.maxX - 23, y: shown.minY + 5, width: 18, height: 18)
+            x: 8, y: frame.maxY - captionSize.height - 8, width: captionSize.width, height: captionSize.height)
+        statusBadge.frame = NSRect(x: frame.maxX - 26, y: 8, width: 18, height: 18)
     }
 
     override func accessibilityPerformPress() -> Bool {
@@ -216,7 +223,8 @@ final class MediaCellView: NSView {
     }
 
     private func updateAccessibility() {
-        setAccessibilityLabel([label.stringValue, status?.label].compactMap(\.self).joined(separator: ", "))
+        setAccessibilityLabel(
+            [name.stringValue, detail.stringValue, status?.label].compactMap(\.self).joined(separator: ", "))
     }
 }
 
@@ -337,16 +345,5 @@ extension FileStatus {
         return NSImage(systemSymbolName: name, accessibilityDescription: label)?
             .withSymbolConfiguration(
                 .init(pointSize: 15, weight: .semibold).applying(.init(paletteColors: [.white, color])))
-    }
-}
-
-extension NSRect {
-    /// The largest centred rectangle with the proportions of `size`.
-    fileprivate func fitting(_ size: CGSize) -> NSRect {
-        let scale = min(width / size.width, height / size.height)
-        let fitted = CGSize(width: (size.width * scale).rounded(), height: (size.height * scale).rounded())
-        return NSRect(
-            x: (midX - fitted.width / 2).rounded(), y: (midY - fitted.height / 2).rounded(),
-            width: fitted.width, height: fitted.height)
     }
 }

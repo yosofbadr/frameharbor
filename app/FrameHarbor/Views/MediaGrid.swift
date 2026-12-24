@@ -5,9 +5,13 @@ import SwiftUI
 struct MediaGrid: NSViewRepresentable {
     let root: String
     let days: [MediaDay]
-    let thumbnailSize: Double
+    let tileWidth: Double
     let statuses: [String: FileStatus]
+    /// Room kept free under the last row for whatever floats over the grid.
+    var bottomInset = 0.0
     @Binding var preview: URL?
+    /// Called with the factor of a pinch.
+    var zoom: (Double) -> Void = { _ in }
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
@@ -26,6 +30,7 @@ struct MediaGrid: NSViewRepresentable {
         collection.setDraggingSourceOperationMask(.copy, forLocal: false)
         collection.setAccessibilityLabel("Files")
         collection.onPreview = { [coordinator = context.coordinator] in coordinator.togglePreview() }
+        collection.onZoom = { [coordinator = context.coordinator] in coordinator.zoom(by: $0) }
         collection.menu = context.coordinator.makeMenu()
         context.coordinator.collection = collection
 
@@ -33,33 +38,38 @@ struct MediaGrid: NSViewRepresentable {
         scroll.documentView = collection
         scroll.hasVerticalScroller = true
         scroll.drawsBackground = false
+        scroll.automaticallyAdjustsContentInsets = false
         return scroll
     }
 
     func updateNSView(_ scroll: NSScrollView, context: Context) {
+        if scroll.contentInsets.bottom != bottomInset { scroll.contentInsets.bottom = bottomInset }
         context.coordinator.update(to: self)
     }
 
-    fileprivate static let headerHeight = 36.0
+    fileprivate static let headerHeight = 40.0
 
+    /// As many columns as fit at the tile width. The tiles then share the row,
+    /// and every one keeps the same shape.
     fileprivate static func section(
-        _ size: Double, in environment: any NSCollectionLayoutEnvironment
+        _ tileWidth: Double, in environment: any NSCollectionLayoutEnvironment
     ) -> NSCollectionLayoutSection {
-        let spacing = 10.0
-        let inset = 16.0
+        let spacing = 20.0
+        let inset = 20.0
         let width = environment.container.effectiveContentSize.width - inset * 2
-        let columns = max(1, Int((width + spacing) / (size + spacing)))
+        let columns = max(1, Int((width + spacing) / (tileWidth + spacing)))
+        let itemWidth = (width - spacing * Double(columns - 1)) / Double(columns)
         let item = NSCollectionLayoutItem(
             layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .fractionalHeight(1)))
         let group = NSCollectionLayoutGroup.horizontal(
             layoutSize: .init(
                 widthDimension: .fractionalWidth(1),
-                heightDimension: .absolute(size * 0.8 + MediaCell.labelHeight)),
+                heightDimension: .absolute(MediaCellView.height(forWidth: itemWidth))),
             subitem: item, count: columns)
         group.interItemSpacing = .fixed(spacing)
         let section = NSCollectionLayoutSection(group: group)
         section.interGroupSpacing = spacing
-        section.contentInsets = .init(top: 4, leading: inset, bottom: 16, trailing: inset)
+        section.contentInsets = .init(top: 6, leading: inset, bottom: 24, trailing: inset)
         let header = NSCollectionLayoutBoundarySupplementaryItem(
             layoutSize: .init(widthDimension: .fractionalWidth(1), heightDimension: .absolute(headerHeight)),
             elementKind: NSCollectionView.elementKindSectionHeader, alignment: .top)
@@ -74,6 +84,7 @@ struct MediaGrid: NSViewRepresentable {
 /// Quick Look, and an arrow key starts at the first item on screen.
 final class GridCollectionView: NSCollectionView {
     var onPreview: () -> Void = {}
+    var onZoom: (Double) -> Void = { _ in }
 
     override func keyDown(with event: NSEvent) {
         if event.charactersIgnoringModifiers == " " {
@@ -84,6 +95,10 @@ final class GridCollectionView: NSCollectionView {
         } else {
             super.keyDown(with: event)
         }
+    }
+
+    override func magnify(with event: NSEvent) {
+        onZoom(1 + event.magnification)
     }
 
     override func mouseDown(with event: NSEvent) {
@@ -139,11 +154,11 @@ extension MediaGrid {
                 collection.reloadData()
                 return
             }
-            if previous.thumbnailSize != grid.thumbnailSize {
+            if previous.tileWidth != grid.tileWidth {
                 resizeItems(in: collection)
             }
             for case let cell as MediaCell in collection.visibleItems() {
-                cell.update(status: cell.media?.status(in: grid.statuses), size: grid.thumbnailSize)
+                cell.update(status: cell.media?.status(in: grid.statuses), tileWidth: grid.tileWidth)
             }
         }
 
@@ -152,7 +167,7 @@ extension MediaGrid {
         func makeLayout() -> NSCollectionViewLayout {
             NSCollectionViewCompositionalLayout { [weak self] _, environment in
                 MainActor.assumeIsolated {
-                    self.map { MediaGrid.section($0.grid.thumbnailSize, in: environment) }
+                    self.map { MediaGrid.section($0.grid.tileWidth, in: environment) }
                 }
             }
         }
@@ -179,6 +194,8 @@ extension MediaGrid {
         private func url(of item: MediaItem) -> URL { URL(filePath: grid.root + "/" + item.path) }
 
         private var selected: MediaItem? { collection?.selectionIndexPaths.first.map(item) }
+
+        func zoom(by factor: Double) { grid.zoom(factor) }
 
         func togglePreview() {
             grid.preview = grid.preview == nil ? selected.map(url) : nil
@@ -213,7 +230,7 @@ extension MediaGrid {
             if let cell = cell as? MediaCell {
                 let media = item(at: indexPath)
                 cell.show(
-                    media, root: grid.root, status: media.status(in: grid.statuses), size: grid.thumbnailSize)
+                    media, root: grid.root, status: media.status(in: grid.statuses), tileWidth: grid.tileWidth)
             }
             return cell
         }

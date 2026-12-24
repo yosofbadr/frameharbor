@@ -1,14 +1,19 @@
 import SwiftUI
 
-/// Takes the place of the source header while files are being copied.
-struct IngestProgressHeader: View {
+/// Floats over the grid while files are being copied.
+struct IngestProgressPanel: View {
+    /// How far the grid has to scroll clear of the panel.
+    static let clearance = 150.0
+
     let source: Source
     let run: IngestRun
 
     var body: some View {
         IngestProgressView(
             source: source, progress: run.progress, settledFiles: run.statuses.count,
-            bytesPerSecond: run.bytesPerSecond, isCancelling: run.isCancelling, cancel: run.cancel)
+            bytesPerSecond: run.bytesPerSecond, isCancelling: run.isCancelling, cancel: run.cancel
+        )
+        .floatingPanel()
     }
 }
 
@@ -25,12 +30,11 @@ struct IngestProgressView: View {
     @State private var isNarrow = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 12) {
-                SourceIcon(source: source)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(title)
-                        .font((isNarrow ? Font.title3 : .title2).weight(.semibold))
+                        .font(.headline)
                     Text(isNarrow ? joined(files) : joined(files, remaining))
                         .foregroundStyle(.secondary)
                         .monospacedDigit()

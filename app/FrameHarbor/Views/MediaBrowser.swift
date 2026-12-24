@@ -5,7 +5,8 @@ import SwiftUI
 struct MediaBrowser: View {
     let session: SourceSession
     let contents: CardContents
-    let thumbnailSize: Double
+    @Binding var tileWidth: Double
+    var bottomInset = 0.0
     @State private var preview: URL?
 
     var body: some View {
@@ -20,8 +21,11 @@ struct MediaBrowser: View {
             }
         } else {
             MediaGrid(
-                root: session.id, days: days, thumbnailSize: thumbnailSize,
-                statuses: session.run?.statuses ?? [:], preview: $preview)
+                root: session.id, days: days, tileWidth: tileWidth, statuses: session.run?.statuses ?? [:],
+                bottomInset: bottomInset, preview: $preview
+            ) { factor in
+                tileWidth = TileWidth.scaled(tileWidth, by: factor)
+            }
                 .quickLookPreview($preview, in: previewable(days))
         }
     }
