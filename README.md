@@ -5,11 +5,14 @@
 Copies a camera card to one or more drives, checks every copy against the card,
 and keeps a report. It never writes to the card.
 
-One Rust engine, three ways in:
+![A card in FrameHarbor](docs/images/card.png)
+
+One Rust engine, four ways in:
 
 - **Mac app**: SwiftUI. Thumbnails of what's on the card, a plan before anything is copied, live progress and a report for every ingest.
 - **Raycast**: ingest a card with one key, follow progress, browse and re-verify past ingests.
 - **CLI**: everything the other two do, with `--json` on every command.
+- **Agents**: an MCP server and a skill, so an assistant can offload a card and tell you whether it verified.
 
 ## How a copy is checked
 
@@ -22,11 +25,16 @@ mid-copy fails instead of passing quietly.
 
 Every destination gets a JSON report in `.frameharbor/` and an
 [ASC MHL](https://github.com/ascmitc/mhl-specification) manifest, the format
-on-set offload tools read, so the drive can be checked later on any machine.
+on-set offload tools read, so the drive can be checked later on any Mac.
 
-## Build
+## Install
 
-Needs macOS 26, Xcode, Rust and [just](https://github.com/casey/just).
+Needs macOS 26 on Apple silicon. [Releases](https://github.com/yosofbadr/frameharbor/releases)
+has the app, with the CLI inside it, and the CLI alone. The app is not
+notarized yet, so the first time you open it, allow it under System Settings →
+Privacy & Security.
+
+To build it instead, with Xcode, Rust and [just](https://github.com/casey/just):
 
 ```sh
 brew install xcodegen
@@ -35,8 +43,9 @@ just install    # the CLI alone, into ~/.cargo/bin
 just raycast-dev
 ```
 
-`just check` runs every test suite. `just card` mounts a fake camera card
-(an exFAT disk image with JPEGs that carry real EXIF, and clips if ffmpeg is installed) to try it on.
+`just check` runs every test suite. `just card` mounts a fake camera card to try
+it on: an exFAT disk image with JPEGs that carry real EXIF, and clips if ffmpeg
+is installed.
 
 ## CLI
 
@@ -69,6 +78,28 @@ Folders come from a template: `{date}/{camera}`, `{year}/{date}/{kind}`,
 [docs/cli.md](docs/cli.md) has the full contract the app and the extension are
 built on.
 
+## Agents
+
+`frameharbor mcp` is an [MCP](https://modelcontextprotocol.io) server over
+stdio. Its tools return the same JSON as the CLI: list cards, plan, ingest in
+the background, follow progress, read reports, verify. [docs/mcp.md](docs/mcp.md)
+lists them.
+
+```sh
+claude mcp add frameharbor -- frameharbor mcp
+```
+
+[skills/frameharbor](skills/frameharbor/SKILL.md) teaches an agent the order to
+do things in and when a card is safe to reuse. In Claude Code, the plugin adds
+both the skill and the server, as long as `frameharbor` is on your `PATH`:
+
+```
+/plugin marketplace add yosofbadr/frameharbor
+/plugin install frameharbor@frameharbor
+```
+
+For other agents, `npx skills add yosofbadr/frameharbor`.
+
 ## Speed
 
 1.5 GB of photos and video, internal SSD to internal SSD, MacBook Pro (M4 Max),
@@ -90,6 +121,7 @@ reader is the limit.
 | `crates/cli` | the `frameharbor` command |
 | `app/` | Mac app (XcodeGen project) |
 | `raycast/` | Raycast extension |
+| `skills/` | the agent skill |
 | `fixtures/` | JSON every test suite decodes |
 | `scripts/` | fake camera cards, the icon, the ASC MHL check |
 
