@@ -1,7 +1,7 @@
 {
   "name": "frameharbor",
   "description": "Offload camera cards with FrameHarbor: copy to one or more drives, verify every copy, keep a report.",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "author": { "name": "Yosof Badr" },
   "homepage": "https://github.com/yosofbadr/frameharbor",
   "repository": "https://github.com/yosofbadr/frameharbor",
