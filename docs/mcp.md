@@ -18,6 +18,16 @@ Most clients read a JSON file like this one:
 
 In Claude Code, run `claude mcp add frameharbor -- frameharbor mcp`.
 
+The [skill](../skills/frameharbor/SKILL.md) teaches an agent the order to do
+things in and when a card is safe to reuse. Add it with
+`npx skills add yosofbadr/frameharbor`. The Claude Code plugin adds both the
+skill and the server:
+
+```
+/plugin marketplace add yosofbadr/frameharbor
+/plugin install frameharbor@frameharbor
+```
+
 If `frameharbor` is not on your `PATH`, use the copy inside the Mac app as the
 command: `/Applications/FrameHarbor.app/Contents/Helpers/frameharbor`.
 

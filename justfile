@@ -6,6 +6,15 @@ version := `sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml`
 default:
     @just --list
 
+# Installs what a fresh clone needs. Needs Homebrew, Xcode, Rust and Node.
+setup:
+    brew install xcodegen
+    cd raycast && npm ci
+
+# Builds the app and opens it.
+dev: app
+    open app/build/Build/Products/Release/FrameHarbor.app
+
 # Every check CI runs.
 check: rust mhl app-test raycast
 
@@ -27,6 +36,7 @@ bench:
 install:
     cargo install --path crates/cli --locked
 
+# Generates the Xcode project.
 project:
     cd app && xcodegen generate --quiet
 
@@ -36,6 +46,7 @@ app: project
         -derivedDataPath app/build -quiet build
     @echo "app/build/Build/Products/Release/FrameHarbor.app"
 
+# Runs the Mac app tests.
 app-test: project
     xcodebuild -project app/FrameHarbor.xcodeproj -scheme FrameHarbor \
         -derivedDataPath app/build -quiet test
@@ -47,6 +58,7 @@ dist: app
     tar -czf dist/frameharbor-{{version}}-macos-arm64.tar.gz -C target/release frameharbor
     cd dist && shasum -a 256 * > SHA256SUMS
 
+# Types, tests, lint and build for the Raycast extension.
 raycast:
     cd raycast && npm ci --silent && npx tsc --noEmit && npm test && npm run lint && npm run build
 
