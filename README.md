@@ -34,6 +34,12 @@ has the app, with the CLI inside it, and the CLI alone. The app is not
 notarized yet, so the first time you open it, allow it under System Settings →
 Privacy & Security.
 
+The CLI alone also installs with Homebrew:
+
+```sh
+brew install yosofbadr/tap/frameharbor
+```
+
 To build it instead, with Xcode, Rust and [just](https://github.com/casey/just):
 
 ```sh
