@@ -6,10 +6,12 @@
 //   scripts/make-card.swift                       # Canon card named EOS_DIGITAL
 //   scripts/make-card.swift --brand sony --name A7IV --photos 80 --clips 4
 //   scripts/make-card.swift --folder /tmp/card    # plain folder, no disk image
+//   scripts/make-card.swift --images ~/Pictures/shoot   # use your own photos
 //   scripts/make-card.swift --eject EOS_DIGITAL   # unmount and delete the image
 //
-// Photos are generated JPEGs with real EXIF. Raw files are random bytes of a
-// plausible size, since nothing here needs to decode them.
+// Photos are drawn scenes, or the pictures in --images, saved as JPEGs with
+// real EXIF. Raw files are random bytes of a plausible size, since nothing
+// here needs to decode them.
 
 import CoreGraphics
 import Foundation
@@ -57,6 +59,7 @@ struct Options {
     var days = 3
     var seed: UInt64 = 7
     var folder: String?
+    var images: String?
     var eject: String?
 }
 
@@ -87,12 +90,13 @@ func parseOptions() -> Options {
         case "--days": options.days = max(1, number(for: flag))
         case "--seed": options.seed = UInt64(number(for: flag))
         case "--folder": options.folder = value(for: flag)
+        case "--images": options.images = value(for: flag)
         case "--eject": options.eject = value(for: flag)
         case "-h", "--help":
             print("""
                 usage: make-card.swift [--name NAME] [--brand canon|sony|fuji] [--photos N]
                                        [--clips N] [--raw-mb N] [--days N] [--seed N]
-                                       [--folder DIR]
+                                       [--folder DIR] [--images DIR]
                        make-card.swift --eject NAME
 
                 Prints the path of the card it made. Clips need ffmpeg on PATH.
@@ -241,6 +245,30 @@ func renderScene(width: Int, height: Int, using generator: inout Generator) -> C
     return context.makeImage()!
 }
 
+/// The pictures in a folder, in name order, to use instead of drawn scenes.
+func pictures(in folder: String) -> [URL] {
+    let types: Set = ["jpg", "jpeg", "png", "heic", "tif", "tiff"]
+    let found = (try? FileManager.default.contentsOfDirectory(
+        at: URL(fileURLWithPath: folder), includingPropertiesForKeys: nil)) ?? []
+    let pictures = found.filter { types.contains($0.pathExtension.lowercased()) }
+        .sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+    if pictures.isEmpty { fail("no pictures in \(folder)") }
+    return pictures
+}
+
+/// Decodes a picture upright and no larger than a drawn scene.
+func loadPicture(_ url: URL) -> CGImage {
+    let options: [CFString: Any] = [
+        kCGImageSourceCreateThumbnailFromImageAlways: true,
+        kCGImageSourceCreateThumbnailWithTransform: true,
+        kCGImageSourceThumbnailMaxPixelSize: 2400,
+    ]
+    guard let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+        let image = CGImageSourceCreateThumbnailAtIndex(source, 0, options as CFDictionary)
+    else { fail("cannot read \(url.path)") }
+    return image
+}
+
 let exifDateFormat: DateFormatter = {
     let formatter = DateFormatter()
     formatter.locale = Locale(identifier: "en_US_POSIX")
@@ -301,6 +329,7 @@ func populate(_ root: URL, with options: Options, brand: Brand) {
     }
     let stills = root.appendingPathComponent(brand.stillFolder)
     let clips = root.appendingPathComponent(brand.clipFolder)
+    let pictures = options.images.map(pictures(in:))
 
     // Spread the shoot over the last few days, in bursts through each day.
     let calendar = Calendar.current
@@ -318,9 +347,14 @@ func populate(_ root: URL, with options: Options, brand: Brand) {
 
     for index in 0..<options.photos {
         let taken = moment(index, of: options.photos)
-        let portrait = Int.random(in: 0..<6, using: &generator) == 0
-        let image = renderScene(
-            width: portrait ? 1600 : 2400, height: portrait ? 2400 : 1600, using: &generator)
+        let image: CGImage
+        if let pictures {
+            image = loadPicture(pictures[index % pictures.count])
+        } else {
+            let portrait = Int.random(in: 0..<6, using: &generator) == 0
+            image = renderScene(
+                width: portrait ? 1600 : 2400, height: portrait ? 2400 : 1600, using: &generator)
+        }
         let stem = numbered(brand.stillPrefix, index + 1)
         let jpeg = stills.appendingPathComponent("\(stem).JPG")
         writeJPEG(image, to: jpeg, brand: brand, taken: taken, using: &generator)
@@ -335,19 +369,30 @@ func populate(_ root: URL, with options: Options, brand: Brand) {
         FileHandle.standardError.write(Data("make-card: ffmpeg not found, skipping clips\n".utf8))
     }
     for index in 0..<(haveFFmpeg ? options.clips : 0) {
-        let taken = moment(options.photos * (index + 1) / (options.clips + 1), of: options.photos)
-            .addingTimeInterval(95)
+        let position = options.photos * (index + 1) / (options.clips + 1)
+        let taken = moment(position, of: options.photos).addingTimeInterval(95)
         let number = brand.clipFolder == brand.stillFolder ? options.photos + index + 1 : index + 1
         let stem = numbered(brand.clipPrefix, number)
         let clip = clips.appendingPathComponent("\(stem).\(brand.clipExtension)")
         let seconds = Int.random(in: 4...9, using: &generator)
-        let result = run("ffmpeg", [
-            "-loglevel", "error", "-y", "-f", "lavfi",
-            "-i", "gradients=s=1920x1080:d=\(seconds):speed=0.03:seed=\(index + Int(options.seed))",
-            "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
-            "-c:v", "h264_videotoolbox", "-b:v", "12M", "-pix_fmt", "yuv420p", "-c:a", "aac",
-            clip.path,
-        ])
+        // A clip is a moving gradient, or a still of the scene shot next to it.
+        let picture: [String] =
+            if let pictures {
+                ["-loop", "1", "-framerate", "25", "-t", "\(seconds)", "-i", pictures[position % pictures.count].path]
+            } else {
+                [
+                    "-f", "lavfi",
+                    "-i", "gradients=s=1920x1080:d=\(seconds):speed=0.03:seed=\(index + Int(options.seed))",
+                ]
+            }
+        let result = run(
+            "ffmpeg",
+            ["-loglevel", "error", "-y"] + picture + [
+                "-f", "lavfi", "-i", "anullsrc=r=48000:cl=stereo", "-shortest",
+                "-vf", "scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080",
+                "-c:v", "h264_videotoolbox", "-b:v", "12M", "-pix_fmt", "yuv420p", "-c:a", "aac",
+                clip.path,
+            ])
         if result.status != 0 { fail("ffmpeg could not write \(clip.path)") }
         stamp(clip, taken)
         if brand.make == "SONY" {
