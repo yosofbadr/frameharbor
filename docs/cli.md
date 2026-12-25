@@ -13,7 +13,7 @@ JSON shape, and the Rust, Swift and TypeScript test suites all decode them.
   every file), `2` usage, `130` cancelled.
 - Errors go to stderr as `error: ...`. With `--json`, stdout also gets
   `{"error": {"code": "...", "message": "..."}}`.
-- `frameharbor version --json` prints `{"version": "0.1.1", "contract": 1}`.
+- `frameharbor version --json` prints `{"version": "0.1.2", "contract": 1}`.
   Clients refuse a binary whose `contract` they do not know.
 - Sizes are bytes. Timestamps are RFC 3339 with the local offset.
 
