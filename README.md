@@ -2,7 +2,7 @@
 
 # FrameHarbor
 
-Copy a camera card to one or more drives and know every copy is good. FrameHarbor checks each file against the card, keeps a report, and never writes to the card.
+Copy a camera card to one or more drives and know every copy is good. FrameHarbor checks each file against the card, keeps a report, and never writes to the card. See more on the [FrameHarbor website](https://frameharbor.yosofbadr.com).
 
 ![A card in FrameHarbor](docs/images/card.png)
 
@@ -19,9 +19,15 @@ Put a card in, pick where it goes, and start the ingest. When it says verified, 
 
 You need macOS 26 on Apple silicon.
 
-Download the app from [Releases](https://github.com/yosofbadr/frameharbor/releases/latest). It isn't notarized yet, so the first time you open it, allow it under System Settings → Privacy & Security.
+Download the app from [Releases](https://github.com/yosofbadr/frameharbor/releases/latest), or install it with [Homebrew](https://brew.sh):
 
-For the command alone, use [Homebrew](https://brew.sh):
+```sh
+brew install --cask yosofbadr/tap/frameharbor
+```
+
+It isn't notarized yet, so the first time you open it, allow it under System Settings → Privacy & Security.
+
+For the command alone:
 
 ```sh
 brew install yosofbadr/tap/frameharbor
