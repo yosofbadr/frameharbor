@@ -17,7 +17,7 @@ Folders come from a template: `{date}/{camera}`, `{year}/{date}/{kind}`, `{name}
 
 ## Speed
 
-1.5 GB of photos and video, internal SSD to internal SSD, MacBook Pro (M4 Max), median of three runs (`just bench`):
+1.5 GB of photos and video, internal SSD to internal SSD, Apple silicon MacBook Pro, median of three runs (`just bench`):
 
 |               | 1 drive   | 2 drives |
 | ------------- | --------- | -------- |

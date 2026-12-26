@@ -2,7 +2,7 @@
 
 FrameHarbor reads the card once, however many drives it copies to. Copying to each drive in turn reads it once for every drive, and comparing afterwards reads it again.
 
-Counted with `scripts/card-reads.sh` on FrameHarbor 0.1.0 and macOS 27.3, on December 24, 2026. The card is a disk image with 300 MB on it, not a real card. "1.00 times" means every byte was read once.
+Counted with `scripts/card-reads.sh` on FrameHarbor 0.1.0 and macOS, on December 24, 2026. The card is a disk image with 300 MB on it, not a real card. "1.00 times" means every byte was read once.
 
 | drives | tool | read from the card | read back from each drive |
 | --- | --- | --- | --- |

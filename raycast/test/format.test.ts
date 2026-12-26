@@ -51,13 +51,13 @@ describe("dates", () => {
 describe("places", () => {
   it("calls a destination by its drive, or its folder on the boot drive", () => {
     expect(format.placeName("/Volumes/Photos SSD/Ingest/2026")).toBe("Photos SSD");
-    expect(format.placeName("/Users/ana/Pictures")).toBe("Pictures");
+    expect(format.placeName("/Users/user/Pictures")).toBe("Pictures");
     expect(format.placeNames(["/Volumes/A/x", "/Volumes/B/y"])).toBe("A and B");
   });
 
   it("shortens only the home folder itself", () => {
-    expect(format.shortPath("/Users/ana/Pictures", "/Users/ana")).toBe("~/Pictures");
-    expect(format.shortPath("/Users/anabel/Pictures", "/Users/ana")).toBe("/Users/anabel/Pictures");
+    expect(format.shortPath("/Users/user/Pictures", "/Users/user")).toBe("~/Pictures");
+    expect(format.shortPath("/Users/username/Pictures", "/Users/user")).toBe("/Users/username/Pictures");
   });
 });
 

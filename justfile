@@ -54,7 +54,7 @@ app-test: project
 # Packs the app and the CLI into dist/, the files a release carries.
 dist: app
     rm -rf dist && mkdir dist
-    ditto -c -k --keepParent app/build/Build/Products/Release/FrameHarbor.app dist/FrameHarbor-{{version}}.zip
+    ditto -c -k --norsrc --keepParent app/build/Build/Products/Release/FrameHarbor.app dist/FrameHarbor-{{version}}.zip
     tar -czf dist/frameharbor-{{version}}-macos-arm64.tar.gz -C target/release frameharbor
     cd dist && shasum -a 256 * > SHA256SUMS
 

@@ -32,7 +32,7 @@ describe("source rows", () => {
   });
 
   it("lists a job whose source is not a mounted volume", () => {
-    const folderJob = { ...job, source: { ...at(card, "/Users/ana/Card"), is_volume: false } };
+    const folderJob = { ...job, source: { ...at(card, "/Users/user/Card"), is_volume: false } };
     const sections = buildSections(sources, [folderJob]);
     expect(sections.cards[0]?.job).toBeNull();
     expect(sections.folders).toEqual([{ source: folderJob.source, job: folderJob }]);

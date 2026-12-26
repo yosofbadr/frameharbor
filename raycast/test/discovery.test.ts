@@ -8,14 +8,14 @@ describe("CLI discovery", () => {
   it("looks in the order the contract gives", () => {
     const discovered = [
       "/Applications/FrameHarbor.app/Contents/Helpers/frameharbor",
-      "/Users/ana/Applications/FrameHarbor.app/Contents/Helpers/frameharbor",
+      "/Users/user/Applications/FrameHarbor.app/Contents/Helpers/frameharbor",
       "/opt/homebrew/bin/frameharbor",
       "/usr/local/bin/frameharbor",
-      "/Users/ana/.cargo/bin/frameharbor",
-      "/Users/ana/.local/bin/frameharbor",
+      "/Users/user/.cargo/bin/frameharbor",
+      "/Users/user/.local/bin/frameharbor",
     ];
-    expect(cliCandidates(undefined, "/Users/ana")).toEqual(discovered);
-    expect(cliCandidates("/custom/frameharbor", "/Users/ana")).toEqual(["/custom/frameharbor", ...discovered]);
+    expect(cliCandidates(undefined, "/Users/user")).toEqual(discovered);
+    expect(cliCandidates("/custom/frameharbor", "/Users/user")).toEqual(["/custom/frameharbor", ...discovered]);
   });
 
   it("skips missing, outdated and unusable binaries", async () => {
