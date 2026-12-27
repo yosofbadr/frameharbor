@@ -19,7 +19,7 @@ Put a card in, pick where it goes, and start the ingest. When it says verified, 
 
 You need macOS 26 on Apple silicon.
 
-Download the app from [Releases](https://github.com/yosofbadr/frameharbor/releases/latest), or install it with [Homebrew](https://brew.sh):
+**Mac app:** download from [Releases](https://github.com/yosofbadr/frameharbor/releases/latest) or install with [Homebrew](https://brew.sh):
 
 ```sh
 brew install --cask yosofbadr/tap/frameharbor
@@ -27,10 +27,11 @@ brew install --cask yosofbadr/tap/frameharbor
 
 It isn't notarized yet, so the first time you open it, allow it under System Settings → Privacy & Security.
 
-For the command alone:
+**CLI and MCP server:**
 
 ```sh
 brew install yosofbadr/tap/frameharbor
+npx skills add yosofbadr/frameharbor   # optional: agent skill
 frameharbor ingest /Volumes/EOS_DIGITAL --to ~/Pictures/Cards --to /Volumes/Backup
 ```
 
@@ -48,4 +49,4 @@ The Raycast extension isn't in the Store yet. Clone this repo and run `just rayc
 
 You need Xcode, Rust and [just](https://just.systems). Run `just setup` once. `just dev` builds the app and opens it, `just card` mounts a fake camera card to try it on, and `just check` runs every check.
 
-[How it works](docs/how-it-works.md)
+[How it works](docs/how-it-works.md) · [MCP server](docs/mcp.md) · More tools by [Yosof Badr](https://yosofbadr.com).
