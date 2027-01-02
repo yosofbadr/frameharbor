@@ -25,7 +25,7 @@ You need macOS 26 on Apple silicon.
 brew install --cask yosofbadr/tap/frameharbor
 ```
 
-It isn't notarized yet, so the first time you open it, allow it under System Settings → Privacy & Security.
+Signed and notarized by Apple (Why Bee Labs Limited).
 
 **CLI and MCP server:**
 
