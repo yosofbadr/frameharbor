@@ -2,6 +2,7 @@ import SwiftUI
 
 struct MenuBarMenu: View {
     @Environment(AppModel.self) private var model
+    @Environment(PulseController.self) private var pulseController
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
@@ -39,6 +40,10 @@ struct MenuBarMenu: View {
         Divider()
         Button("Open FrameHarbor") { show(nil) }
         SettingsLink { Text("Settings…") }
+        Button("Send Feedback…") {
+            show(nil)
+            pulseController.presentFeedback()
+        }
         Divider()
         Button("Quit FrameHarbor") { NSApp.terminate(nil) }
     }

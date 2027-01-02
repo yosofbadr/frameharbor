@@ -43,6 +43,7 @@ The Raycast extension isn't in the Store yet. Clone this repo and run `just rayc
 - Nothing on a drive is ever overwritten. A file whose name is taken gets `-2`.
 - Every drive gets a report and an [ASC MHL](https://github.com/ascmitc/mhl-specification) manifest, so you can check it again later on any Mac.
 - An ingest keeps running when you close the app or Raycast.
+- Optional anonymous usage and error stats are off by default (Settings → General). You can send feedback anytime from Help → Send Feedback.
 - FrameHarbor is new and has mostly been tested on simulated cards. Read the report before you format one.
 
 ## Develop

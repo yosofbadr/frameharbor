@@ -130,6 +130,7 @@ struct SourceDetail: View {
 }
 
 private struct UnreadableSource: View {
+    @Environment(PulseController.self) private var pulseController
     let session: SourceSession
     let error: EngineError
 
@@ -148,6 +149,10 @@ private struct UnreadableSource: View {
             if error.code == EngineError.notReadable, let settings = Self.privacySettings {
                 Link("Open Privacy Settings", destination: settings)
             }
+            AppPulseErrorReportButton(
+                pulse: pulseController.pulse,
+                errorContext: "Source unreadable (code: \(error.code))"
+            )
         }
     }
 

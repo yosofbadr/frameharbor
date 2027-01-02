@@ -2,6 +2,8 @@ import SwiftUI
 
 struct AppCommands: Commands {
     let model: AppModel
+    let pulseController: PulseController
+    @Environment(\.openWindow) private var openWindow
     @AppStorage(PreferenceKey.showsInspector) private var showsInspector = true
     @AppStorage(PreferenceKey.showsReportDetails) private var showsReportDetails = true
     @AppStorage(PreferenceKey.tileWidth) private var tileWidth = TileWidth.standard
@@ -66,8 +68,13 @@ struct AppCommands: Commands {
             .disabled(session.map { !model.canEject($0.source) } ?? true)
         }
 
-        // There is no help book, and an item that opens nothing is worse than none.
-        CommandGroup(replacing: .help) {}
+        CommandGroup(replacing: .help) {
+            Button("Send Feedback…", systemImage: "bubble.left.and.exclamationmark.bubble.right") {
+                openWindow(id: "main")
+                NSApp.activate()
+                pulseController.presentFeedback()
+            }
+        }
     }
 
     private var canCancel: Bool {

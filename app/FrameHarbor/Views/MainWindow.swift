@@ -2,9 +2,11 @@ import SwiftUI
 
 struct MainWindow: View {
     @Environment(AppModel.self) private var model
+    @Environment(PulseController.self) private var pulseController
 
     var body: some View {
         @Bindable var model = model
+        @Bindable var pulseController = pulseController
         Group {
             switch model.engineState {
             case .checking:
@@ -20,9 +22,13 @@ struct MainWindow: View {
             case .missing:
                 EngineProblemView(
                     title: "The copy engine is missing",
-                    message: "FrameHarbor needs the frameharbor tool that comes inside the app. Install the app again.")
+                    message: "FrameHarbor needs the frameharbor tool that comes inside the app. Install the app again.",
+                    errorContext: "Engine unavailable (missing)")
             case .incompatible(let message):
-                EngineProblemView(title: "The copy engine does not fit this app", message: message)
+                EngineProblemView(
+                    title: "The copy engine does not fit this app",
+                    message: message,
+                    errorContext: "Engine unavailable (incompatible)")
             }
         }
         .onOpenURL { model.open($0) }
@@ -30,6 +36,11 @@ struct MainWindow: View {
             let folders = urls.filter(\.hasDirectoryPath)
             folders.forEach(model.showSource)
             return !folders.isEmpty
+        }
+        .sheet(isPresented: $pulseController.isPresentingFeedback) {
+            AppPulseFeedbackSheet(pulse: pulseController.pulse) {
+                pulseController.isPresentingFeedback = false
+            }
         }
         .alert(
             model.alert ?? "", isPresented: Binding { model.alert != nil } set: { if !$0 { model.alert = nil } }
@@ -86,8 +97,10 @@ private struct EmptyState: View {
 
 private struct EngineProblemView: View {
     @Environment(AppModel.self) private var model
+    @Environment(PulseController.self) private var pulseController
     let title: String
     let message: String
+    let errorContext: String
 
     var body: some View {
         ContentUnavailableView {
@@ -96,6 +109,7 @@ private struct EngineProblemView: View {
             Text(message)
         } actions: {
             Button("Try Again") { Task { await model.start() } }
+            AppPulseErrorReportButton(pulse: pulseController.pulse, errorContext: errorContext)
         }
     }
 }

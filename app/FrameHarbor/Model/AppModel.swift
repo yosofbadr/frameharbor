@@ -61,7 +61,9 @@ final class AppModel {
     /// A message for the user about something that is not tied to one view.
     var alert: String?
 
+    @ObservationIgnored var onIngestStarted: (IngestRun) -> Void = { _ in }
     @ObservationIgnored var onIngestFinished: (Source, IngestRun) -> Void = { _, _ in }
+    @ObservationIgnored var onReverifyUsed: () -> Void = {}
     @ObservationIgnored private let locateEngine: () -> (any Engine)?
     @ObservationIgnored private let preferences: UserDefaults
     @ObservationIgnored private var reports: [String: ReportModel] = [:]
@@ -175,6 +177,7 @@ final class AppModel {
         guard let engine else { return }
         let session = SourceSession(
             source: source, options: defaultOptions, catalog: catalog, engine: engine)
+        session.onStart = { [weak self] _, run in self?.onIngestStarted(run) }
         session.onFinish = { [weak self] session, run in self?.finish(session, run) }
         sessions[source.path] = session
     }
@@ -322,6 +325,7 @@ final class AppModel {
         if let model = reports[jobID] { return model }
         reports = reports.filter { $0.value.isVerifying }
         let model = ReportModel(jobID: jobID, engine: engine)
+        model.onVerify = { [weak self] in self?.onReverifyUsed() }
         reports[jobID] = model
         return model
     }

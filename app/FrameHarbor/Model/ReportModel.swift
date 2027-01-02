@@ -61,6 +61,7 @@ final class ReportModel {
     private(set) var visibleRows: [ReportRow] = []
     var query = ReportQuery()
 
+    @ObservationIgnored var onVerify: () -> Void = {}
     @ObservationIgnored private let engine: any Engine
     @ObservationIgnored private var interrupt: @Sendable () -> Void = {}
     @ObservationIgnored private var verifyTask: Task<Void, Never>?
@@ -111,6 +112,7 @@ final class ReportModel {
 
     func verify() {
         guard !isVerifying else { return }
+        onVerify()
         verification = .running(nil)
         verifyTask = Task {
             do {

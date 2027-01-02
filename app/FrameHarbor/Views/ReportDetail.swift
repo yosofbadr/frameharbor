@@ -1,6 +1,7 @@
 import SwiftUI
 
 struct ReportDetail: View {
+    @Environment(PulseController.self) private var pulseController
     let report: ReportModel
     @AppStorage(PreferenceKey.showsReportDetails) private var showsDetails = true
     @State private var selection: ReportRow.ID?
@@ -17,6 +18,11 @@ struct ReportDetail: View {
                     Label("Report not available", systemImage: "doc.questionmark")
                 } description: {
                     Text(error.message)
+                } actions: {
+                    AppPulseErrorReportButton(
+                        pulse: pulseController.pulse,
+                        errorContext: "Report load failed (code: \(error.code))"
+                    )
                 }
             case .loaded(let summary):
                 table
@@ -99,6 +105,7 @@ struct ReportDetail: View {
 
 /// The inspector of a report: how the ingest went and where the copies are.
 private struct ReportFacts: View {
+    @Environment(PulseController.self) private var pulseController
     let summary: Report
     let report: ReportModel
 
@@ -116,6 +123,12 @@ private struct ReportFacts: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
                 if let note = summary.addedFilesNote { ProblemLabel(message: note) }
+                if summary.outcome == .failed || summary.outcome == .incomplete {
+                    AppPulseErrorReportButton(
+                        pulse: pulseController.pulse,
+                        errorContext: "Ingest \(summary.outcome.rawValue) (destinations: \(summary.destinations.count), failed_files: \(summary.totals.failed))"
+                    )
+                }
             }
             .monospacedDigit()
 
@@ -169,6 +182,7 @@ private struct ReportFacts: View {
 }
 
 private struct VerificationStatus: View {
+    @Environment(PulseController.self) private var pulseController
     let verification: ReportModel.Verification
     let cancel: () -> Void
 
@@ -203,7 +217,13 @@ private struct VerificationStatus: View {
                 OutcomeSymbol(outcome: result.isClean ? .verified : .incomplete)
             }
         case .failed(let error):
-            ProblemLabel(message: error.message)
+            VStack(alignment: .leading, spacing: 6) {
+                ProblemLabel(message: error.message)
+                AppPulseErrorReportButton(
+                    pulse: pulseController.pulse,
+                    errorContext: "Verification failed (code: \(error.code))"
+                )
+            }
         }
     }
 

@@ -79,6 +79,7 @@ struct IngestOptionsForm: View {
 }
 
 private struct PlanSection: View {
+    @Environment(PulseController.self) private var pulseController
     let session: SourceSession
 
     var body: some View {
@@ -104,7 +105,13 @@ private struct PlanSection: View {
                 }
                 ForEach(plan.generalProblems, id: \.self) { ProblemLabel(message: $0.message) }
             } else if let error = session.planError {
-                ProblemLabel(message: error.message)
+                VStack(alignment: .leading, spacing: 6) {
+                    ProblemLabel(message: error.message)
+                    AppPulseErrorReportButton(
+                        pulse: pulseController.pulse,
+                        errorContext: "Plan failed (code: \(error.code))"
+                    )
+                }
             } else {
                 HStack(spacing: 6) {
                     ProgressView()

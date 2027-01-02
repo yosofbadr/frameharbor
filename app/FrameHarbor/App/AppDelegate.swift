@@ -3,6 +3,7 @@ import AppKit
 @MainActor
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel { CommandLineEngine.locate().map(CommandLineEngine.init) }
+    let pulseController = PulseController()
     private let notifier = Notifier()
     private let dockProgress = DockProgress()
 
@@ -12,7 +13,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
-        model.onIngestFinished = { [notifier] source, run in notifier.announce(run, from: source) }
+        pulseController.recordLaunch()
+        model.onIngestStarted = { [pulseController] run in
+            pulseController.recordIngestStarted(destinationCount: run.destinations.count)
+        }
+        model.onIngestFinished = { [notifier, pulseController] source, run in
+            notifier.announce(run, from: source)
+            pulseController.recordIngestFinished(run)
+        }
+        model.onReverifyUsed = { [pulseController] in
+            pulseController.recordReverifyUsed()
+        }
         Task { await model.start() }
         Task { [model, dockProgress] in
             for await progress in Observations({ model.overallProgress }) { dockProgress.show(progress) }

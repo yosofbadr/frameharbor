@@ -13,6 +13,7 @@ struct SettingsView: View {
 }
 
 private struct GeneralSettings: View {
+    @Environment(PulseController.self) private var pulseController
     @AppStorage(PreferenceKey.showsMenuBarExtra) private var showsMenuBarExtra = true
     @AppStorage(PreferenceKey.notifiesWhenFinished) private var notifies = true
     @State private var opensAtLogin = SMAppService.mainApp.status == .enabled
@@ -30,6 +31,9 @@ private struct GeneralSettings: View {
                 Toggle("Notify when an ingest finishes", isOn: $notifies)
             } footer: {
                 Text("Notifications appear when you are working in another app.")
+            }
+            Section("Privacy") {
+                AppPulseTelemetryToggle(pulse: pulseController.pulse)
             }
         }
         .formStyle(.grouped)

@@ -31,6 +31,7 @@ final class SourceSession: Identifiable {
     }
 
     var catalog: LayoutCatalog
+    @ObservationIgnored var onStart: (SourceSession, IngestRun) -> Void = { _, _ in }
     @ObservationIgnored var onFinish: (SourceSession, IngestRun) -> Void = { _, _ in }
     @ObservationIgnored private let engine: any Engine
     @ObservationIgnored private var scanTask: Task<Void, Never>?
@@ -164,6 +165,7 @@ final class SourceSession: Identifiable {
         isPlanning = false
         let run = IngestRun(destinations: options.destinations)
         self.run = run
+        onStart(self, run)
         let request = request
         Task {
             await run.perform(request, with: engine)
