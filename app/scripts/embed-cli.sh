@@ -17,4 +17,10 @@ fi
 
 mkdir -p "$helpers"
 install -m 755 "$cli" "$helpers/frameharbor"
-codesign --force --options runtime --sign "${EXPANDED_CODE_SIGN_IDENTITY:--}" "$helpers/frameharbor"
+
+sign_identity="${EXPANDED_CODE_SIGN_IDENTITY:-${CODE_SIGN_IDENTITY:--}}"
+if [ "$sign_identity" = "-" ]; then
+    codesign --force --options runtime --sign "-" "$helpers/frameharbor"
+else
+    codesign --force --options runtime --timestamp --sign "$sign_identity" "$helpers/frameharbor"
+fi

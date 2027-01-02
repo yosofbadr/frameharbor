@@ -42,9 +42,7 @@ project:
 
 # Builds FrameHarbor.app into app/build.
 app: project
-    xcodebuild -project app/FrameHarbor.xcodeproj -scheme FrameHarbor -configuration Release \
-        -derivedDataPath app/build -quiet build
-    @echo "app/build/Build/Products/Release/FrameHarbor.app"
+    scripts/build-app.sh
 
 # Runs the Mac app tests.
 app-test: project
@@ -53,10 +51,7 @@ app-test: project
 
 # Packs the app and the CLI into dist/, the files a release carries.
 dist: app
-    rm -rf dist && mkdir dist
-    ditto -c -k --norsrc --keepParent app/build/Build/Products/Release/FrameHarbor.app dist/FrameHarbor-{{version}}.zip
-    tar -czf dist/frameharbor-{{version}}-macos-arm64.tar.gz -C target/release frameharbor
-    cd dist && shasum -a 256 * > SHA256SUMS
+    scripts/dist.sh {{version}}
 
 # Types, tests, lint and build for the Raycast extension.
 raycast:
