@@ -67,5 +67,9 @@
 	<false/>
 	<key>NSSupportsSuddenTermination</key>
 	<false/>
+	<key>SUFeedURL</key>
+	<string>https://ping.yosofbadr.com/appcast/frameharbor.xml</string>
+	<key>SUPublicEDKey</key>
+	<string>60z0i1uWYj9qYIkWvTTQ1ZqOCU6NN3WHux8/sfnsaCs=</string>
 </dict>
 </plist>

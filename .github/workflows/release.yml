@@ -82,12 +82,29 @@ jobs:
             chmod 600 "$NOTARY_KEY_PATH"
             echo "APPLE_NOTARY_KEY_PATH=$NOTARY_KEY_PATH" >> "$GITHUB_ENV"
           fi
+      - name: Set up Sparkle signing tool
+        env:
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [[ -z "${SPARKLE_PRIVATE_KEY:-}" ]]; then
+            echo "SPARKLE_PRIVATE_KEY is not set; skipping Sparkle appcast generation."
+            exit 0
+          fi
+
+          SPARKLE_DIR="$RUNNER_TEMP/sparkle"
+          mkdir -p "$SPARKLE_DIR"
+          curl -fsSL "https://github.com/sparkle-project/Sparkle/releases/download/2.11.2/Sparkle-2.11.2.tar.xz" \
+            | tar -xJ -C "$SPARKLE_DIR"
+          test -x "$SPARKLE_DIR/bin/sign_update"
+          echo "SPARKLE_SIGN_UPDATE=$SPARKLE_DIR/bin/sign_update" >> "$GITHUB_ENV"
       - name: Build and package release
         run: just dist
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
           APPLE_NOTARY_KEY_ID: ${{ secrets.APPLE_NOTARY_KEY_ID }}
           APPLE_NOTARY_ISSUER_ID: ${{ secrets.APPLE_NOTARY_ISSUER_ID }}
+          SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
       - name: Create GitHub release
         run: gh release create "$GITHUB_REF_NAME" dist/* --generate-notes
         env:

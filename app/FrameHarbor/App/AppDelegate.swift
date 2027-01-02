@@ -4,6 +4,7 @@ import AppKit
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let model = AppModel { CommandLineEngine.locate().map(CommandLineEngine.init) }
     let pulseController = PulseController()
+    let updateController = UpdateController()
     private let notifier = Notifier()
     private let dockProgress = DockProgress()
 

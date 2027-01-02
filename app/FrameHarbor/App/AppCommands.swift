@@ -3,6 +3,7 @@ import SwiftUI
 struct AppCommands: Commands {
     let model: AppModel
     let pulseController: PulseController
+    let updateController: UpdateController
     @Environment(\.openWindow) private var openWindow
     @AppStorage(PreferenceKey.showsInspector) private var showsInspector = true
     @AppStorage(PreferenceKey.showsReportDetails) private var showsReportDetails = true
@@ -13,6 +14,13 @@ struct AppCommands: Commands {
     }
 
     var body: some Commands {
+        CommandGroup(after: .appInfo) {
+            Button("Check for Updates…") {
+                updateController.checkForUpdates()
+            }
+            .disabled(!updateController.canCheckForUpdates)
+        }
+
         SidebarCommands()
         ToolbarCommands()
 

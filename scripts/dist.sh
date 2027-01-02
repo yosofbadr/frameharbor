@@ -8,6 +8,7 @@ sign_identity="${APPLE_SIGN_IDENTITY:--}"
 app_path="app/build/Build/Products/Release/FrameHarbor.app"
 cli_path="${FRAMEHARBOR_PREBUILT_CLI:-${CARGO_TARGET_DIR:-target}/release/frameharbor}"
 app_zip="dist/FrameHarbor-${version}.zip"
+app_dmg="dist/FrameHarbor-${version}.dmg"
 cli_tar="dist/frameharbor-${version}-macos-arm64.tar.gz"
 
 [[ -d "$app_path" ]] || { echo "Missing app bundle at $app_path" >&2; exit 1; }
@@ -35,7 +36,24 @@ sign_app_bundle() {
             sign_binary "$dylib"
         done < <(find "$target_app/Contents/Frameworks" -type f -name "*.dylib" -print0 | sort -z)
 
+        local sparkle_fw="$target_app/Contents/Frameworks/Sparkle.framework"
+        if [[ -d "$sparkle_fw" ]]; then
+            # Sign Sparkle 2 nested components in strict inside-out order for hardened runtime.
+            local component
+            for component in \
+                "$sparkle_fw/Versions/B/XPCServices/Installer.xpc" \
+                "$sparkle_fw/Versions/B/XPCServices/Downloader.xpc" \
+                "$sparkle_fw/Versions/B/Updater.app" \
+                "$sparkle_fw/Versions/B/Autoupdate" \
+                "$sparkle_fw"; do
+                if [[ -e "$component" ]]; then
+                    sign_binary "$component"
+                fi
+            done
+        fi
+
         while IFS= read -r -d '' framework; do
+            [[ "$framework" == "$sparkle_fw" ]] && continue
             sign_binary "$framework"
         done < <(find "$target_app/Contents/Frameworks" -maxdepth 2 -name "*.framework" -print0 | sort -z)
     fi
@@ -117,4 +135,70 @@ fi
 
 tar -czf "$cli_tar" -C "$staged_cli_dir" frameharbor
 
-(cd dist && shasum -a 256 "FrameHarbor-${version}.zip" "frameharbor-${version}-macos-arm64.tar.gz" > SHA256SUMS)
+dmg_stage="$tmp_dir/dmg"
+mkdir -p "$dmg_stage"
+ditto "$app_path" "$dmg_stage/FrameHarbor.app"
+ln -s /Applications "$dmg_stage/Applications"
+hdiutil create -volname "FrameHarbor" -srcfolder "$dmg_stage" -ov -format UDZO "$app_dmg"
+
+if [[ "$sign_identity" != "-" ]]; then
+    codesign --force --timestamp --sign "$sign_identity" "$app_dmg"
+    codesign --verify --verbose=2 "$app_dmg"
+fi
+
+if [[ "$notarize_enabled" -eq 1 ]]; then
+    notarize_archive "$app_dmg"
+    xcrun stapler staple "$app_dmg"
+    xcrun stapler validate "$app_dmg"
+fi
+
+sign_update_bin="${SPARKLE_SIGN_UPDATE:-}"
+if [[ -z "$sign_update_bin" ]]; then
+    sign_update_bin="$(command -v sign_update || true)"
+fi
+
+if [[ -n "${SPARKLE_PRIVATE_KEY:-}" && -n "$sign_update_bin" && -x "$sign_update_bin" ]]; then
+    sparkle_sig="$(printf '%s' "$SPARKLE_PRIVATE_KEY" | "$sign_update_bin" -p --ed-key-file - "$app_zip")"
+    sparkle_sig="${sparkle_sig%$'\r'}"
+    if [[ -z "$sparkle_sig" ]]; then
+        echo "Failed to generate Sparkle EdDSA signature for $app_zip" >&2
+        exit 1
+    fi
+
+    build_version="$(/usr/bin/plutil -extract CFBundleVersion raw "$app_path/Contents/Info.plist")"
+    zip_len="$(stat -f%z "$app_zip")"
+    pub_date="$(LC_ALL=C date -u "+%a, %d %b %Y %H:%M:%S +0000")"
+
+    cat > dist/appcast.xml <<EOF
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle" xmlns:dc="http://purl.org/dc/elements/1.1/">
+  <channel>
+    <title>FrameHarbor</title>
+    <link>https://github.com/yosofbadr/frameharbor/releases</link>
+    <description>Most recent changes with links to updates.</description>
+    <language>en</language>
+    <item>
+      <title>Version ${version}</title>
+      <pubDate>${pub_date}</pubDate>
+      <sparkle:version>${build_version}</sparkle:version>
+      <sparkle:shortVersionString>${version}</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>26.0</sparkle:minimumSystemVersion>
+      <enclosure url="https://github.com/yosofbadr/frameharbor/releases/download/v${version}/FrameHarbor-${version}.zip" sparkle:edSignature="${sparkle_sig}" length="${zip_len}" type="application/octet-stream"/>
+    </item>
+  </channel>
+</rss>
+EOF
+elif [[ -n "${SPARKLE_PRIVATE_KEY:-}" ]]; then
+    echo "Warning: SPARKLE_PRIVATE_KEY is set, but sign_update was not found; skipping appcast.xml generation." >&2
+fi
+
+checksum_files=(
+    "FrameHarbor-${version}.zip"
+    "FrameHarbor-${version}.dmg"
+    "frameharbor-${version}-macos-arm64.tar.gz"
+)
+if [[ -f "dist/appcast.xml" ]]; then
+    checksum_files+=("appcast.xml")
+fi
+
+(cd dist && shasum -a 256 "${checksum_files[@]}" > SHA256SUMS)

@@ -25,12 +25,18 @@ settings:
       # Leaves out the entitlement that lets a debugger attach. Apple does not
       # notarize an app that has it.
       CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+packages:
+  Sparkle:
+    url: https://github.com/sparkle-project/Sparkle
+    from: "2.11.2"
 targets:
   FrameHarbor:
     type: application
     platform: macOS
     sources:
       - FrameHarbor
+    dependencies:
+      - package: Sparkle
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: com.yosofbadr.FrameHarbor

@@ -13,7 +13,13 @@ struct FrameHarborApp: App {
                 .frame(minWidth: 900, minHeight: 520)
         }
         .defaultSize(width: 1240, height: 800)
-        .commands { AppCommands(model: delegate.model, pulseController: delegate.pulseController) }
+        .commands {
+            AppCommands(
+                model: delegate.model,
+                pulseController: delegate.pulseController,
+                updateController: delegate.updateController
+            )
+        }
         .handlesExternalEvents(matching: ["*"])
 
         Settings {
